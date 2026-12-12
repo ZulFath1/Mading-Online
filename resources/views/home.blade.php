@@ -32,7 +32,7 @@
     <!-- Center Editorial Feed -->
     <section class="lg:col-span-6 space-y-5">
         <!-- Mobile Horizontal Category Pills -->
-        <div class="flex lg:hidden items-center gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+        <div class="flex lg:hidden items-center gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
             <a href="{{ route('home') }}" class="shrink-0 rounded-full bg-slate-900 text-white px-3.5 py-1.5 text-xs font-medium">Semua</a>
             @foreach($categories as $cat)
                 <a href="{{ route('categories.show', $cat->slug) }}"

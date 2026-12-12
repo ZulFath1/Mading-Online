@@ -157,25 +157,46 @@
     </header>
     @endauth
 
-    <!-- Subtle Dismissible Toast Alerts -->
+    <!-- Subtle Auto-Dismiss Toast Alerts -->
     @if(session('status') || session('info') || $errors->any())
     <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 space-y-2">
         @if(session('status'))
-            <div x-data="{ show: true }" x-show="show" x-transition class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/90 px-4 py-2.5 text-xs sm:text-sm text-emerald-900 font-medium">
+            <div x-data="{ show: true }" x-init="setTimeout(() => show = false, 4500)" x-show="show"
+                 x-transition:enter="transition ease-out duration-250"
+                 x-transition:enter-start="opacity-0 -translate-y-2"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-transition:leave="transition ease-in duration-200"
+                 x-transition:leave-start="opacity-100 translate-y-0"
+                 x-transition:leave-end="opacity-0 -translate-y-2"
+                 class="flex items-center justify-between gap-3 rounded-xl border border-emerald-200/80 bg-emerald-50/90 px-4 py-2.5 text-xs sm:text-sm text-emerald-900 font-medium shadow-xs">
                 <span>{{ session('status') }}</span>
                 <button @click="show = false" class="text-emerald-600 hover:text-emerald-900 text-xs font-bold">✕</button>
             </div>
         @endif
 
         @if(session('info'))
-            <div x-data="{ show: true }" x-show="show" x-transition class="flex items-center justify-between gap-3 rounded-xl border border-blue-200/80 bg-blue-50/90 px-4 py-2.5 text-xs sm:text-sm text-blue-900">
+            <div x-data="{ show: true }" x-init="setTimeout(() => show = false, 5500)" x-show="show"
+                 x-transition:enter="transition ease-out duration-250"
+                 x-transition:enter-start="opacity-0 -translate-y-2"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-transition:leave="transition ease-in duration-200"
+                 x-transition:leave-start="opacity-100 translate-y-0"
+                 x-transition:leave-end="opacity-0 -translate-y-2"
+                 class="flex items-center justify-between gap-3 rounded-xl border border-blue-200/80 bg-blue-50/90 px-4 py-2.5 text-xs sm:text-sm text-blue-900 shadow-xs">
                 <span>{{ session('info') }}</span>
                 <button @click="show = false" class="text-blue-600 hover:text-blue-900 text-xs font-bold">✕</button>
             </div>
         @endif
 
         @if($errors->any())
-            <div x-data="{ show: true }" x-show="show" x-transition class="flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50/95 px-4 py-3 text-xs sm:text-sm text-rose-900">
+            <div x-data="{ show: true }" x-show="show"
+                 x-transition:enter="transition ease-out duration-250"
+                 x-transition:enter-start="opacity-0 -translate-y-2"
+                 x-transition:enter-end="opacity-100 translate-y-0"
+                 x-transition:leave="transition ease-in duration-200"
+                 x-transition:leave-start="opacity-100 translate-y-0"
+                 x-transition:leave-end="opacity-0 -translate-y-2"
+                 class="flex items-start justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50/95 px-4 py-3 text-xs sm:text-sm text-rose-900 shadow-xs">
                 <ul class="space-y-0.5">
                     @foreach($errors->all() as $error)
                         <li>{{ $error }}</li>
@@ -187,8 +208,8 @@
     </div>
     @endif
 
-    <!-- Main Content -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <!-- Main Content with Smooth Entrance -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 animate-fade-up">
         @yield('content')
     </main>
 

@@ -111,7 +111,7 @@
             <input type="hidden" name="tags" :value="tags.join(', ')">
             <div class="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-500/10 transition">
                 <template x-for="(tag, idx) in tags" :key="idx">
-                    <span class="inline-flex items-center gap-1 rounded-lg bg-slate-900 text-white text-xs font-medium px-2.5 py-1">
+                    <span class="animate-pop-in inline-flex items-center gap-1 rounded-lg bg-slate-900 text-white text-xs font-medium px-2.5 py-1">
                         <span x-text="'#' + tag"></span>
                         <button type="button" @click="removeTag(idx)" class="text-slate-400 hover:text-white ml-0.5">×</button>
                     </span>

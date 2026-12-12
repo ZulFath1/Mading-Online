@@ -201,10 +201,25 @@
         </div>
     </section>
 
-    <!-- Sleek Report Modal -->
-    <div x-show="reportModal" x-cloak class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs"
+    <!-- Sleek Report Modal with Smooth Spring Transition -->
+    <div x-show="reportModal" x-cloak
+         x-transition:enter="transition ease-out duration-200"
+         x-transition:enter-start="opacity-0"
+         x-transition:enter-end="opacity-100"
+         x-transition:leave="transition ease-in duration-150"
+         x-transition:leave-start="opacity-100"
+         x-transition:leave-end="opacity-0"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs"
          @keydown.escape.window="reportModal = false">
-        <div @click.outside="reportModal = false" class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200">
+        <div @click.outside="reportModal = false"
+             x-show="reportModal"
+             x-transition:enter="transition ease-out duration-200"
+             x-transition:enter-start="opacity-0 scale-95 translate-y-2"
+             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+             x-transition:leave="transition ease-in duration-150"
+             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+             x-transition:leave-end="opacity-0 scale-95 translate-y-2"
+             class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200">
             <h3 class="text-base font-bold text-slate-900 mb-1">Laporkan Konten</h3>
             <p class="text-xs text-slate-500 mb-4">Laporan akan ditinjau oleh Admin Prodi.</p>
             <form action="{{ route('reports.store') }}" method="POST" class="space-y-4">
