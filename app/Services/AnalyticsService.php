@@ -16,8 +16,12 @@ class AnalyticsService
 {
     public function getDashboardData(?string $from = null, ?string $to = null): array
     {
-        $startDate = $from ? Carbon::parse($from)->startOfDay() : now()->subDays(30)->startOfDay();
-        $endDate = $to ? Carbon::parse($to)->endOfDay() : now()->endOfDay();
+        $startDate = $this->safeParseDate($from, now()->subDays(30))->startOfDay();
+        $endDate = $this->safeParseDate($to, now())->endOfDay();
+
+        if ($startDate->greaterThan($endDate)) {
+            [$startDate, $endDate] = [$endDate->copy()->startOfDay(), $startDate->copy()->endOfDay()];
+        }
 
         // KPI 1 (T2): % Mahasiswa aktif login dalam 30 hari terakhir
         $totalActiveStudents = User::where('role_id', RoleEnum::Mahasiswa->value)
@@ -131,8 +135,12 @@ class AnalyticsService
      */
     public function getExportRows(?string $from = null, ?string $to = null): array
     {
-        $startDate = $from ? Carbon::parse($from)->startOfDay() : now()->subDays(30)->startOfDay();
-        $endDate = $to ? Carbon::parse($to)->endOfDay() : now()->endOfDay();
+        $startDate = $this->safeParseDate($from, now()->subDays(30))->startOfDay();
+        $endDate = $this->safeParseDate($to, now())->endOfDay();
+
+        if ($startDate->greaterThan($endDate)) {
+            [$startDate, $endDate] = [$endDate->copy()->startOfDay(), $startDate->copy()->endOfDay()];
+        }
 
         $posts = Post::query()
             ->with(['user', 'category', 'semester'])
@@ -163,5 +171,18 @@ class AnalyticsService
         }
 
         return $rows;
+    }
+
+    private function safeParseDate(?string $value, Carbon $fallback): Carbon
+    {
+        if (! $value || trim($value) === '') {
+            return $fallback->copy();
+        }
+
+        try {
+            return Carbon::parse($value);
+        } catch (\Throwable) {
+            return $fallback->copy();
+        }
     }
 }

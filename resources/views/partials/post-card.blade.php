@@ -33,13 +33,13 @@
         @endif
     </div>
 
-    <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-snug mb-1.5">
+    <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-snug mb-1.5 break-anywhere">
         <a href="{{ route('posts.show', $post) }}" class="hover:text-blue-600 transition">
             {{ $post->title }}
         </a>
     </h3>
 
-    <p class="text-sm text-slate-600 line-clamp-2 mb-3">
+    <p class="text-sm text-slate-600 line-clamp-2 mb-3 break-anywhere">
         {{ \Illuminate\Support\Str::limit(strip_tags($post->body), 170) }}
     </p>
 

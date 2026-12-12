@@ -67,6 +67,8 @@ class HtmlSanitizer
                 }
 
                 if (! in_array($tag, self::ALLOWED_TAGS, true)) {
+                    // Sanitasi anak-anaknya terlebih dahulu sebelum unwrap agar nested XSS/iframe/img tidak lolos!
+                    self::sanitizeNode($child);
                     while ($child->firstChild) {
                         $node->insertBefore($child->firstChild, $child);
                     }

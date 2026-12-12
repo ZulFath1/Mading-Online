@@ -32,7 +32,7 @@
             </span>
         </div>
 
-        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight mb-3">
+        <h1 class="text-2xl sm:text-3xl font-bold text-slate-900 leading-tight mb-3 break-anywhere">
             {{ $post->title }}
         </h1>
 
@@ -206,7 +206,7 @@
                             </form>
                         @endcan
                     </div>
-                    <p class="text-sm text-slate-700 whitespace-pre-line">{{ $comment->body }}</p>
+                    <p class="text-sm text-slate-700 whitespace-pre-line break-anywhere">{{ $comment->body }}</p>
                 </div>
             @empty
                 <p class="text-sm text-slate-500 text-center py-4">Belum ada komentar. Jadilah yang pertama bertanya!</p>

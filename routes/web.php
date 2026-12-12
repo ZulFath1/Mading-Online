@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Route;
 // Guest / Autentikasi (FR-01)
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
-    Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
+    Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:5,1,login')->name('login.store');
     Route::get('/auth/sso/redirect', [SsoController::class, 'redirect'])->name('sso.redirect');
     Route::get('/auth/sso/callback', [SsoController::class, 'callback'])->name('sso.callback');
 });
@@ -42,7 +42,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
 
     // CRUD Postingan & Lampiran Aman (FR-03)
     Route::get('/posts/create', [PostController::class, 'create'])->name('posts.create');
-    Route::post('/posts', [PostController::class, 'store'])->name('posts.store');
+    Route::post('/posts', [PostController::class, 'store'])->middleware('throttle:10,1,posts')->name('posts.store');
     Route::get('/posts/{post}', [PostController::class, 'show'])->name('posts.show');
     Route::get('/posts/{post}/edit', [PostController::class, 'edit'])->name('posts.edit');
     Route::put('/posts/{post}', [PostController::class, 'update'])->name('posts.update');
@@ -50,10 +50,10 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download'])->name('attachments.download');
 
     // Interaksi & Notifikasi (FR-09, FR-10)
-    Route::post('/posts/{post}/like', [LikeController::class, 'toggle'])->middleware('throttle:30,1')->name('posts.like');
-    Route::post('/posts/{post}/comments', [CommentController::class, 'store'])->middleware('throttle:10,1')->name('posts.comments.store');
+    Route::post('/posts/{post}/like', [LikeController::class, 'toggle'])->middleware('throttle:30,1,likes')->name('posts.like');
+    Route::post('/posts/{post}/comments', [CommentController::class, 'store'])->middleware('throttle:10,1,comments')->name('posts.comments.store');
     Route::delete('/comments/{comment}', [CommentController::class, 'destroy'])->name('comments.destroy');
-    Route::post('/reports', [ReportController::class, 'store'])->middleware('throttle:10,1')->name('reports.store');
+    Route::post('/reports', [ReportController::class, 'store'])->middleware('throttle:10,1,reports')->name('reports.store');
 
     Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
     Route::patch('/notifikasi/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');

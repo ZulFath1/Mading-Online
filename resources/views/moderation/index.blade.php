@@ -19,7 +19,7 @@
                         <span class="font-semibold text-amber-700 bg-amber-100 rounded-full px-2 py-0.5">Menunggu</span>
                         <span class="text-slate-400">{{ $item->created_at->diffForHumans() }}</span>
                     </div>
-                    <div class="text-sm font-bold text-slate-900 line-clamp-2">{{ $item->title }}</div>
+                    <div class="text-sm font-bold text-slate-900 line-clamp-2 break-anywhere">{{ $item->title }}</div>
                     <div class="text-xs text-slate-500 mt-1">{{ $item->user?->name }} • {{ $item->category?->name }}</div>
                 </a>
             @empty
@@ -38,7 +38,7 @@
                             <span class="text-xs font-semibold rounded-full px-2.5 py-0.5 text-white" style="background-color: {{ $selectedPost->category?->color ?? '#2563eb' }}">
                                 {{ $selectedPost->category?->name }}
                             </span>
-                            <h2 class="text-xl font-bold text-slate-900 mt-2">{{ $selectedPost->title }}</h2>
+                            <h2 class="text-xl font-bold text-slate-900 mt-2 break-anywhere">{{ $selectedPost->title }}</h2>
                             <div class="text-xs text-slate-500 mt-1">
                                 Pengaju: <strong>{{ $selectedPost->user?->name }}</strong> ({{ $selectedPost->user?->email }}) • {{ $selectedPost->created_at->format('d M Y, H:i') }}
                             </div>

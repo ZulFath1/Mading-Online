@@ -27,7 +27,7 @@
                             <span class="w-2 h-2 rounded-full bg-blue-600"></span>
                         @endif
                     </div>
-                    <p class="text-xs text-slate-600 mt-1">{{ $notif->body }}</p>
+                    <p class="text-xs text-slate-600 mt-1 break-anywhere">{{ $notif->body }}</p>
                     <div class="text-[11px] text-slate-400 mt-1.5">{{ $notif->created_at->diffForHumans() }}</div>
                 </div>
 

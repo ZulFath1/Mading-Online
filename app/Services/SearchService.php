@@ -47,12 +47,12 @@ class SearchService
             $query->whereHas('category', fn ($q) => $q->where('slug', $categorySlug));
         }
 
-        if ($dateFrom) {
-            $query->whereDate('published_at', '>=', $dateFrom);
+        if ($dateFrom && strtotime($dateFrom) !== false) {
+            $query->whereDate('published_at', '>=', date('Y-m-d', strtotime($dateFrom)));
         }
 
-        if ($dateTo) {
-            $query->whereDate('published_at', '<=', $dateTo);
+        if ($dateTo && strtotime($dateTo) !== false) {
+            $query->whereDate('published_at', '<=', date('Y-m-d', strtotime($dateTo)));
         }
 
         return $query->paginate($perPage)->withQueryString();
