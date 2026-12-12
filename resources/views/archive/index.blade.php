@@ -3,35 +3,34 @@
 @section('title', 'Arsip Semester')
 
 @section('content')
-<div class="max-w-5xl mx-auto space-y-5">
-    <div class="rounded-2xl bg-white border border-slate-200 p-6">
-        <h1 class="text-xl font-bold text-slate-900 mb-1">Arsip Informasi per Semester</h1>
-        <p class="text-xs text-slate-500 mb-4">Seluruh pengumuman dan karya secara otomatis diarsipkan pada akhir periode semester (RB-09).</p>
+<div class="max-w-4xl mx-auto space-y-6">
+    <div>
+        <h1 class="text-xl font-bold tracking-tight text-slate-900">Arsip Semester</h1>
+        <p class="text-xs text-slate-400 mt-0.5">Pilih periode untuk melihat riwayat informasi.</p>
+    </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-            @foreach($semesters as $sem)
-                <a href="{{ route('archive.show', $sem->code) }}"
-                   class="rounded-xl border p-4 transition {{ $selectedSemester && $selectedSemester->id === $sem->id ? 'border-blue-500 bg-blue-50/60' : 'border-slate-200 hover:border-blue-300' }}">
-                    <div class="flex items-center justify-between mb-1">
-                        <span class="font-bold text-sm text-slate-900">{{ $sem->name }}</span>
-                        <span class="text-[11px] rounded-full px-2 py-0.5 font-semibold {{ $sem->is_archived ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700' }}">
-                            {{ $sem->is_archived ? 'Arsip' : 'Aktif' }}
-                        </span>
-                    </div>
-                    <div class="text-xs text-slate-500">Kode: {{ $sem->code }} • {{ $sem->posts_count }} postingan</div>
-                </a>
-            @endforeach
-        </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+        @foreach($semesters as $sem)
+            <a href="{{ route('archive.show', $sem->code) }}"
+               class="rounded-2xl border p-4 transition-all {{ $selectedSemester && $selectedSemester->id === $sem->id ? 'border-slate-900 bg-white ring-1 ring-slate-900 shadow-sm' : 'border-slate-200/80 bg-white hover:border-slate-300' }}">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="font-bold text-sm text-slate-900">{{ $sem->name }}</span>
+                    <span class="text-[10px] rounded-full px-2 py-0.5 font-semibold {{ $sem->is_archived ? 'bg-slate-100 text-slate-600' : 'bg-emerald-50 text-emerald-700' }}">
+                        {{ $sem->is_archived ? 'Arsip' : 'Aktif' }}
+                    </span>
+                </div>
+                <div class="text-xs text-slate-400">{{ $sem->posts_count }} postingan</div>
+            </a>
+        @endforeach
     </div>
 
     @if($selectedSemester && $posts)
-        <div class="space-y-3">
-            <h2 class="text-sm font-bold text-slate-700">Postingan Semester {{ $selectedSemester->name }}</h2>
+        <div class="space-y-3 pt-2">
             @forelse($posts as $post)
                 @include('partials.post-card', ['post' => $post])
             @empty
-                <div class="rounded-xl bg-white border border-slate-200 p-8 text-center text-sm text-slate-500">
-                    Tidak ada postingan pada semester ini.
+                <div class="rounded-2xl bg-white border border-slate-200/80 p-10 text-center text-sm text-slate-400">
+                    Belum ada postingan pada semester ini.
                 </div>
             @endforelse
             {{ $posts->links() }}

@@ -1,142 +1,177 @@
 @extends('layouts.app')
 
-@section('title', $post ? 'Edit Postingan' : (auth()->user()->isModerator() ? 'Terbitkan Pengumuman' : 'Ajukan Postingan'))
+@section('title', $post ? 'Edit Postingan' : (auth()->user()->isModerator() ? 'Terbitkan' : 'Ajukan'))
 
 @section('content')
 @php
     $isEdit = $post !== null;
     $isMod = auth()->user()->isModerator();
+    $initialTags = old('tags', $post ? $post->tags->pluck('name')->implode(', ') : '');
 @endphp
 
-<div class="max-w-5xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6">
-    <div class="lg:col-span-8">
-        <div class="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-xs">
-            <h1 class="text-xl font-bold text-slate-900 mb-1">
-                {{ $isEdit ? 'Edit Postingan' : ($isMod ? 'Terbitkan Pengumuman / Informasi Resmi' : 'Ajukan Postingan Karya / Kegiatan') }}
+<div class="max-w-3xl mx-auto">
+    <div class="mb-5 flex items-center justify-between">
+        <div>
+            <h1 class="text-xl font-bold tracking-tight text-slate-900">
+                {{ $isEdit ? 'Edit Postingan' : ($isMod ? 'Terbitkan Informasi' : 'Ajukan Postingan') }}
             </h1>
-            <p class="text-xs text-slate-500 mb-6">
-                {{ $isMod ? 'Pengumuman dosen & admin langsung terbit tanpa moderasi (RB-03).' : 'Postingan mahasiswa masuk antrean moderasi dosen/admin sebelum terbit (RB-02).' }}
+            <p class="text-xs text-slate-400 mt-0.5">
+                {{ $isMod ? 'Langsung tampil di beranda.' : 'Ditinjau moderator sebelum tampil.' }}
             </p>
-
-            <form action="{{ $isEdit ? route('posts.update', $post) : route('posts.store') }}"
-                  method="POST"
-                  enctype="multipart/form-data"
-                  x-data="{ titleLen: {{ mb_strlen(old('title', $post->title ?? '')) }} }"
-                  class="space-y-5">
-                @csrf
-                @if($isEdit)
-                    @method('PUT')
-                @endif
-
-                <div>
-                    <div class="flex items-center justify-between mb-1">
-                        <label for="title" class="text-sm font-semibold text-slate-700">1. Judul Postingan *</label>
-                        <span class="text-xs text-slate-400" x-text="titleLen + '/150'"></span>
-                    </div>
-                    <input id="title" type="text" name="title" maxlength="150" required
-                           value="{{ old('title', $post->title ?? '') }}"
-                           @input="titleLen = $event.target.value.length"
-                           placeholder="Contoh: Jadwal Seminar Proposal atau Karya Aplikasi IoT Mahasiswa TI"
-                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label for="category_id" class="block text-sm font-semibold text-slate-700 mb-1">Kategori * (RB-05)</label>
-                        <select id="category_id" name="category_id" required
-                                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:border-blue-500 focus:outline-none">
-                            <option value="">-- Pilih Kategori --</option>
-                            @foreach($categories as $cat)
-                                <option value="{{ $cat->id }}" @selected(old('category_id', $post->category_id ?? '') == $cat->id)>
-                                    {{ $cat->name }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-
-                    <div>
-                        <label for="type" class="block text-sm font-semibold text-slate-700 mb-1">Jenis Postingan *</label>
-                        <select id="type" name="type" required
-                                class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:border-blue-500 focus:outline-none">
-                            @foreach(\App\Enums\PostType::cases() as $pt)
-                                <option value="{{ $pt->value }}" @selected(old('type', $post?->type?->value ?? ($isMod ? 'pengumuman' : 'karya')) === $pt->value)>
-                                    {{ $pt->label() }}
-                                </option>
-                            @endforeach
-                        </select>
-                    </div>
-                </div>
-
-                <div>
-                    <label for="body" class="block text-sm font-semibold text-slate-700 mb-1">Isi Informasi *</label>
-                    <textarea id="body" name="body" rows="7" required minlength="10"
-                              placeholder="Tulis isi pengumuman atau deskripsi karya secara jelas dan informatif..."
-                              class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100">{{ old('body', $post ? strip_tags($post->body) : '') }}</textarea>
-                </div>
-
-                <div>
-                    <label for="tags" class="block text-sm font-semibold text-slate-700 mb-1">Tag (pisahkan dengan koma, maks. 5 tag — RB-05)</label>
-                    <input id="tags" type="text" name="tags"
-                           value="{{ old('tags', $post ? $post->tags->pluck('name')->implode(', ') : '') }}"
-                           placeholder="Contoh: Magang, MBKM, Laravel"
-                           class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none">
-                </div>
-
-                <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50 p-4">
-                    <label for="attachments" class="block text-sm font-semibold text-slate-700 mb-1">2. Lampiran (Opsional, maks. 5 berkas — RB-06)</label>
-                    <input id="attachments" type="file" name="attachments[]" multiple accept=".jpg,.jpeg,.png,.webp,.pdf"
-                           class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-600 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-blue-700">
-                    <p class="text-[11px] text-slate-500 mt-1.5">Format diizinkan: JPG, PNG, WebP (maks. 2 MB) dan PDF (maks. 5 MB).</p>
-                </div>
-
-                @if($isMod)
-                <div class="rounded-xl border border-blue-100 bg-blue-50/50 p-4 space-y-3">
-                    <div class="text-xs font-bold uppercase tracking-wider text-blue-700">Opsi Khusus Dosen / Admin Prodi</div>
-                    <div class="flex flex-wrap gap-6 text-sm">
-                        <label class="inline-flex items-center gap-2">
-                            <input type="checkbox" name="is_important" value="1" @checked(old('is_important', $post->is_important ?? false))
-                                   class="rounded border-slate-300 text-blue-600">
-                            <span>Tandai Penting (kirim email segera)</span>
-                        </label>
-                        <label class="inline-flex items-center gap-2">
-                            <input type="checkbox" name="is_pinned" value="1" @checked(old('is_pinned', $post->is_pinned ?? false))
-                                   class="rounded border-slate-300 text-orange-600">
-                            <span>Sematkan di atas beranda (maks. 3 — RB-08)</span>
-                        </label>
-                    </div>
-                    <div>
-                        <label for="expired_at" class="block text-xs font-semibold text-slate-600 mb-1">Masa Tayang Sematan (Opsional)</label>
-                        <input id="expired_at" type="datetime-local" name="expired_at"
-                               value="{{ old('expired_at', $post?->expired_at?->format('Y-m-d\TH:i')) }}"
-                               class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs">
-                    </div>
-                </div>
-                @endif
-
-                <div class="flex flex-wrap items-center justify-end gap-3 pt-4 border-t border-slate-100">
-                    <button type="submit" name="submit_action" value="draft"
-                            class="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-                        Simpan Draf
-                    </button>
-                    <button type="submit" name="submit_action" value="{{ $isMod ? 'publish' : 'submit' }}"
-                            class="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 shadow-xs">
-                        {{ $isMod ? '3. Terbitkan Sekarang' : '3. Ajukan ke Moderator' }}
-                    </button>
-                </div>
-            </form>
         </div>
+        <a href="{{ route('home') }}" class="text-xs font-semibold text-slate-500 hover:text-slate-900">Batal</a>
     </div>
 
-    <aside class="lg:col-span-4 space-y-4">
-        <div class="rounded-2xl bg-white border border-slate-200 p-5 text-xs text-slate-600 space-y-2.5">
-            <h2 class="text-sm font-bold text-slate-900">Aturan Komunitas &amp; Validasi</h2>
-            <ul class="list-disc ml-4 space-y-1.5">
-                <li>Gunakan bahasa akademik yang sopan dan informasi yang dapat dipertanggungjawabkan.</li>
-                <li>Jangan mencantumkan data pribadi sensitif (seperti nomor KTP/WA pribadi tanpa izin) sesuai UU PDP.</li>
-                <li>Satu postingan memiliki tepat <strong>1 kategori</strong> dan maksimal <strong>5 tag</strong> (RB-05).</li>
-                <li>Maksimal <strong>5 lampiran</strong>: Gambar ≤ 2 MB dan PDF ≤ 5 MB (RB-06).</li>
-            </ul>
+    <form action="{{ $isEdit ? route('posts.update', $post) : route('posts.store') }}"
+          method="POST"
+          enctype="multipart/form-data"
+          x-data="{
+              titleLen: {{ mb_strlen(old('title', $post->title ?? '')) }},
+              tags: @js(array_values(array_filter(array_map('trim', explode(',', $initialTags))))),
+              tagInput: '',
+              files: [],
+              addTag() {
+                  const val = this.tagInput.replace(/,/g, '').trim();
+                  if (val && this.tags.length < 5 && !this.tags.includes(val)) {
+                      this.tags.push(val);
+                  }
+                  this.tagInput = '';
+              },
+              removeTag(i) {
+                  this.tags.splice(i, 1);
+              },
+              handleFiles(e) {
+                  this.files = Array.from(e.target.files).slice(0, 5).map(f => ({
+                      name: f.name,
+                      size: (f.size / 1024 / 1024 >= 1) ? (f.size / 1024 / 1024).toFixed(2) + ' MB' : (f.size / 1024).toFixed(0) + ' KB'
+                  }));
+              }
+          }"
+          class="rounded-3xl bg-white border border-slate-200/80 p-6 sm:p-8 shadow-sm shadow-slate-900/[0.02] space-y-5">
+        @csrf
+        @if($isEdit)
+            @method('PUT')
+        @endif
+
+        <!-- Title -->
+        <div>
+            <div class="flex items-center justify-between mb-1.5">
+                <label for="title" class="text-xs font-semibold text-slate-700">Judul</label>
+                <span class="text-[11px] tabular-nums" :class="titleLen > 135 ? 'text-amber-600 font-semibold' : 'text-slate-400'" x-text="titleLen + '/150'"></span>
+            </div>
+            <input id="title" type="text" name="title" maxlength="150" required
+                   value="{{ old('title', $post->title ?? '') }}"
+                   @input="titleLen = $event.target.value.length"
+                   placeholder="Tulis judul singkat dan jelas..."
+                   class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-2.5 text-sm font-medium focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition">
         </div>
-    </aside>
+
+        <!-- Category & Type -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label for="category_id" class="block text-xs font-semibold text-slate-700 mb-1.5">Kategori</label>
+                <select id="category_id" name="category_id" required
+                        class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:bg-white focus:outline-none">
+                    <option value="">Pilih kategori</option>
+                    @foreach($categories as $cat)
+                        <option value="{{ $cat->id }}" @selected(old('category_id', $post->category_id ?? '') == $cat->id)>
+                            {{ $cat->name }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+
+            <div>
+                <label for="type" class="block text-xs font-semibold text-slate-700 mb-1.5">Jenis</label>
+                <select id="type" name="type" required
+                        class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:bg-white focus:outline-none">
+                    @foreach(\App\Enums\PostType::cases() as $pt)
+                        <option value="{{ $pt->value }}" @selected(old('type', $post?->type?->value ?? ($isMod ? 'pengumuman' : 'karya')) === $pt->value)>
+                            {{ $pt->label() }}
+                        </option>
+                    @endforeach
+                </select>
+            </div>
+        </div>
+
+        <!-- Body -->
+        <div>
+            <label for="body" class="block text-xs font-semibold text-slate-700 mb-1.5">Isi</label>
+            <textarea id="body" name="body" rows="6" required minlength="10"
+                      placeholder="Tulis detail informasi..."
+                      class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition">{{ old('body', $post ? strip_tags($post->body) : '') }}</textarea>
+        </div>
+
+        <!-- Interactive Tag Chips -->
+        <div>
+            <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-semibold text-slate-700">Tag</label>
+                <span class="text-[11px] text-slate-400 tabular-nums" x-text="tags.length + '/5'"></span>
+            </div>
+            <input type="hidden" name="tags" :value="tags.join(', ')">
+            <div class="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-500/10 transition">
+                <template x-for="(tag, idx) in tags" :key="idx">
+                    <span class="inline-flex items-center gap-1 rounded-lg bg-slate-900 text-white text-xs font-medium px-2.5 py-1">
+                        <span x-text="'#' + tag"></span>
+                        <button type="button" @click="removeTag(idx)" class="text-slate-400 hover:text-white ml-0.5">×</button>
+                    </span>
+                </template>
+                <input type="text" x-model="tagInput"
+                       @keydown.enter.prevent="addTag()"
+                       @keydown.,.prevent="addTag()"
+                       @blur="addTag()"
+                       :disabled="tags.length >= 5"
+                       placeholder="Ketik lalu Enter..."
+                       class="flex-1 min-w-[120px] bg-transparent text-sm outline-none placeholder:text-slate-400">
+            </div>
+        </div>
+
+        <!-- Interactive File Dropzone with Live Preview Chips -->
+        <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1.5">Lampiran <span class="font-normal text-slate-400">(JPG/PNG/WebP ≤ 2 MB, PDF ≤ 5 MB)</span></label>
+            <label for="attachments" class="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/50 hover:border-blue-400 hover:bg-blue-50/30 p-5 cursor-pointer transition">
+                <svg class="w-6 h-6 text-slate-400 mb-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
+                <span class="text-xs font-semibold text-slate-700">Pilih berkas (maks. 5)</span>
+                <input id="attachments" type="file" name="attachments[]" multiple accept=".jpg,.jpeg,.png,.webp,.pdf" @change="handleFiles($event)" class="hidden">
+            </label>
+            <div x-show="files.length > 0" x-cloak class="mt-2.5 flex flex-wrap gap-2">
+                <template x-for="(f, idx) in files" :key="idx">
+                    <span class="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs px-2.5 py-1">
+                        <span class="font-medium truncate max-w-[180px]" x-text="f.name"></span>
+                        <span class="text-slate-400" x-text="f.size"></span>
+                    </span>
+                </template>
+            </div>
+        </div>
+
+        @if($isMod)
+        <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex flex-wrap items-center gap-5 text-xs font-medium text-slate-700">
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" name="is_important" value="1" @checked(old('is_important', $post->is_important ?? false)) class="rounded border-slate-300 text-blue-600">
+                    <span>Penting (kirim email)</span>
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" name="is_pinned" value="1" @checked(old('is_pinned', $post->is_pinned ?? false)) class="rounded border-slate-300 text-amber-500">
+                    <span>Sematkan di atas</span>
+                </label>
+            </div>
+            <input id="expired_at" type="datetime-local" name="expired_at"
+                   value="{{ old('expired_at', $post?->expired_at?->format('Y-m-d\TH:i')) }}"
+                   class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600">
+        </div>
+        @endif
+
+        <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+            <button type="submit" name="submit_action" value="draft"
+                    class="rounded-xl border border-slate-200 px-4 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+                Simpan Draf
+            </button>
+            <button type="submit" name="submit_action" value="{{ $isMod ? 'publish' : 'submit' }}"
+                    class="rounded-xl bg-slate-900 px-5 py-2.5 text-xs font-semibold text-white hover:bg-blue-600 active:scale-[0.98] transition">
+                {{ $isMod ? 'Terbitkan' : 'Ajukan Moderasi' }}
+            </button>
+        </div>
+    </form>
 </div>
 @endsection
