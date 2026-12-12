@@ -25,19 +25,27 @@ class PostController extends Controller
     {
         $user = $request->user();
         $tab = $request->string('tab', 'terbaru')->toString();
+        $categorySlug = $request->string('kategori')->toString() ?: null;
 
-        $pinnedPosts = Post::query()
-            ->published()
-            ->where('is_pinned', true)
-            ->with(['user', 'category', 'tags'])
-            ->withCount(['likes', 'comments', 'attachments'])
-            ->latest('published_at')
-            ->limit(3)
-            ->get();
+        $selectedCategory = $categorySlug
+            ? Category::where('slug', $categorySlug)->first()
+            : null;
+
+        $pinnedPosts = $selectedCategory
+            ? collect()
+            : Post::query()
+                ->published()
+                ->where('is_pinned', true)
+                ->with(['user', 'category', 'tags'])
+                ->withCount(['likes', 'comments', 'attachments'])
+                ->latest('published_at')
+                ->limit(3)
+                ->get();
 
         $feedQuery = Post::query()
             ->published()
-            ->where('is_pinned', false)
+            ->when($selectedCategory, fn ($q) => $q->where('category_id', $selectedCategory->id))
+            ->when(! $selectedCategory, fn ($q) => $q->where('is_pinned', false))
             ->with(['user', 'category', 'tags'])
             ->withCount(['likes', 'comments', 'attachments']);
 
@@ -52,10 +60,19 @@ class PostController extends Controller
 
         $posts = $feedQuery->paginate(10)->withQueryString();
 
+        if ($request->header('X-Mading-Partial') === '1') {
+            return view('partials.feed-list', [
+                'pinnedPosts' => $pinnedPosts,
+                'posts' => $posts,
+                'selectedCategory' => $selectedCategory,
+            ]);
+        }
+
         return view('home', [
             'pinnedPosts' => $pinnedPosts,
             'posts' => $posts,
             'tab' => $tab,
+            'selectedCategory' => $selectedCategory,
             'categories' => $this->sidebarCategories(),
             'popularTags' => Tag::withCount('posts')->orderByDesc('posts_count')->limit(10)->get(),
             'archivedSemesters' => Semester::where('is_archived', true)->orderByDesc('end_date')->get(),

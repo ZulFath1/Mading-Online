@@ -208,8 +208,8 @@
     </div>
     @endif
 
-    <!-- Main Content with Smooth Entrance -->
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 animate-fade-up">
+    <!-- Main Content (Tanpa animasi global agar sidebar & filter tidak ikut meloncat) -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
         @yield('content')
     </main>
 
