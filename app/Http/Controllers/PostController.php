@@ -31,21 +31,23 @@ class PostController extends Controller
             ? Category::where('slug', $categorySlug)->first()
             : null;
 
-        $pinnedPosts = $selectedCategory
-            ? collect()
-            : Post::query()
+        $showPinnedSeparately = ! $selectedCategory && $tab !== 'belum-dibaca';
+
+        $pinnedPosts = $showPinnedSeparately
+            ? Post::query()
                 ->published()
                 ->where('is_pinned', true)
                 ->with(['user', 'category', 'tags'])
                 ->withCount(['likes', 'comments', 'attachments'])
                 ->latest('published_at')
                 ->limit(3)
-                ->get();
+                ->get()
+            : collect();
 
         $feedQuery = Post::query()
             ->published()
             ->when($selectedCategory, fn ($q) => $q->where('category_id', $selectedCategory->id))
-            ->when(! $selectedCategory, fn ($q) => $q->where('is_pinned', false))
+            ->when($showPinnedSeparately, fn ($q) => $q->where('is_pinned', false))
             ->with(['user', 'category', 'tags'])
             ->withCount(['likes', 'comments', 'attachments']);
 
@@ -53,7 +55,9 @@ class PostController extends Controller
             $feedQuery->orderByDesc('likes_count')->orderByDesc('views_count');
         } elseif ($tab === 'belum-dibaca') {
             $readIds = PostRead::where('user_id', $user->id)->pluck('post_id');
-            $feedQuery->whereNotIn('id', $readIds)->latest('published_at');
+            $feedQuery->whereNotIn('id', $readIds)
+                ->orderByDesc('is_pinned')
+                ->latest('published_at');
         } else {
             $feedQuery->latest('published_at');
         }
@@ -65,6 +69,7 @@ class PostController extends Controller
                 'pinnedPosts' => $pinnedPosts,
                 'posts' => $posts,
                 'selectedCategory' => $selectedCategory,
+                'tab' => $tab,
             ]);
         }
 

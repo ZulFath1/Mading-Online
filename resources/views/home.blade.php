@@ -212,6 +212,7 @@
                 'pinnedPosts' => $pinnedPosts,
                 'posts' => $posts,
                 'selectedCategory' => $selectedCategory,
+                'tab' => $tab,
             ])
         </div>
     </section>
