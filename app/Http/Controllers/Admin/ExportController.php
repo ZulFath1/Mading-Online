@@ -37,7 +37,14 @@ class ExportController extends Controller
             // UTF-8 BOM agar Excel langsung membaca karakter Indonesia dengan benar
             fwrite($handle, "\xEF\xBB\xBF");
             foreach ($rows as $row) {
-                fputcsv($handle, $row);
+                $safeRow = array_map(function ($cell) {
+                    if (is_string($cell) && preg_match('/^[=+\-@\t\r]/', $cell)) {
+                        return "'".$cell;
+                    }
+
+                    return $cell;
+                }, $row);
+                fputcsv($handle, $safeRow);
             }
             fclose($handle);
         }, $filename, [

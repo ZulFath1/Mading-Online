@@ -49,10 +49,31 @@ class StorePostRequest extends FormRequest
                     $sizeBytes = $value->getSize();
                     if ($isImage && $sizeBytes > 2 * 1024 * 1024) {
                         $fail('Ukuran gambar melebihi batas maksimal 2 MB (RB-06).');
+
+                        return;
                     }
 
                     if ($isPdf && $sizeBytes > 5 * 1024 * 1024) {
                         $fail('Ukuran berkas PDF melebihi batas maksimal 5 MB (RB-06).');
+
+                        return;
+                    }
+
+                    // Verifikasi magic-byte signature berkas untuk mencegah MIME spoofing (mis. skrip PHP menyamar .jpg)
+                    $realPath = $value->getRealPath();
+                    if ($realPath && is_file($realPath) && filesize($realPath) > 0) {
+                        $header = (string) file_get_contents($realPath, false, null, 0, 12);
+                        $validMagic = match ($mime) {
+                            'image/jpeg' => str_starts_with($header, "\xFF\xD8\xFF"),
+                            'image/png' => str_starts_with($header, "\x89PNG\r\n\x1A\n"),
+                            'image/webp' => str_starts_with($header, 'RIFF') && substr($header, 8, 4) === 'WEBP',
+                            'application/pdf' => str_starts_with($header, '%PDF-'),
+                            default => false,
+                        };
+
+                        if (! $validMagic) {
+                            $fail('Isi berkas tidak cocok dengan format yang dinyatakan (terdeteksi potensi MIME spoofing).');
+                        }
                     }
                 },
             ],

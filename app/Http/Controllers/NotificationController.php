@@ -30,7 +30,7 @@ class NotificationController extends Controller
             $notification->update(['read_at' => now()]);
         }
 
-        if ($notification->url) {
+        if ($notification->url && str_starts_with($notification->url, '/') && ! str_starts_with($notification->url, '//')) {
             return redirect($notification->url);
         }
 
