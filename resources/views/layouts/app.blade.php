@@ -160,10 +160,14 @@
                             </template>
                         </div>
 
-                        <div class="border-t border-slate-100 bg-slate-50/70 px-3 py-2 flex items-center justify-between text-[11px]">
+                        <div class="border-t border-slate-100 bg-slate-50/80 px-3 py-2.5 flex items-center justify-between gap-2 text-[11px]">
                             <span class="text-slate-400">↑↓ pilih • Enter buka</span>
-                            <button type="submit" class="font-semibold text-blue-600 hover:text-blue-700">
-                                Lihat semua hasil →
+                            <button type="submit"
+                                    class="group cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-blue-600 active:scale-[0.97] transition shadow-xs">
+                                <span>Lihat semua hasil</span>
+                                <svg class="w-3.5 h-3.5 transition-transform duration-150 group-hover:translate-x-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+                                </svg>
                             </button>
                         </div>
                     </div>
