@@ -37,6 +37,7 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/postingan-saya', [PostController::class, 'myPosts'])->name('posts.mine');
     Route::get('/kategori/{slug}', [CategoryController::class, 'show'])->name('categories.show');
     Route::get('/cari', [SearchController::class, 'index'])->name('search.index');
+    Route::get('/cari/suggest', [SearchController::class, 'suggest'])->middleware('throttle:60,1,search')->name('search.suggest');
     Route::get('/arsip', [ArchiveController::class, 'index'])->name('archive.index');
     Route::get('/arsip/{code}', [ArchiveController::class, 'show'])->name('archive.show');
 

@@ -42,7 +42,59 @@
                     </div>
                 </a>
 
-                <form action="{{ route('search.index') }}" method="GET" class="hidden md:flex items-center flex-1 max-w-sm">
+                <form action="{{ route('search.index') }}" method="GET"
+                      x-data="{
+                          q: @js(request('q', '')),
+                          open: false,
+                          loading: false,
+                          items: [],
+                          selectedIdx: -1,
+                          controller: null,
+                          async fetchSuggest() {
+                              const term = this.q.trim();
+                              if (!term) {
+                                  this.items = [];
+                                  this.open = false;
+                                  this.selectedIdx = -1;
+                                  return;
+                              }
+                              if (this.controller) this.controller.abort();
+                              this.controller = new AbortController();
+                              this.loading = true;
+                              this.open = true;
+                              try {
+                                  const res = await fetch('{{ route('search.suggest') }}?q=' + encodeURIComponent(term), {
+                                      signal: this.controller.signal,
+                                      headers: { 'Accept': 'application/json' }
+                                  });
+                                  if (res.ok) {
+                                      const data = await res.json();
+                                      this.items = data.items || [];
+                                      this.selectedIdx = -1;
+                                  }
+                              } catch (e) {
+                                  if (e.name !== 'AbortError') this.items = [];
+                              } finally {
+                                  this.loading = false;
+                              }
+                          },
+                          moveDown() {
+                              if (!this.open || this.items.length === 0) return;
+                              this.selectedIdx = (this.selectedIdx + 1) % this.items.length;
+                          },
+                          moveUp() {
+                              if (!this.open || this.items.length === 0) return;
+                              this.selectedIdx = (this.selectedIdx - 1 + this.items.length) % this.items.length;
+                          },
+                          onEnter(e) {
+                              if (this.open && this.selectedIdx >= 0 && this.items[this.selectedIdx]) {
+                                  e.preventDefault();
+                                  window.location.href = this.items[this.selectedIdx].url;
+                              }
+                          }
+                      }"
+                      @click.outside="open = false"
+                      class="hidden md:flex items-center flex-1 max-w-md relative">
                     <div class="relative w-full group">
                         <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none group-focus-within:text-blue-600 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                             <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 6.05 6.05a7.5 7.5 0 0 0 10.6 10.6Z"/>
@@ -51,13 +103,69 @@
                             id="global-search-input"
                             type="search"
                             name="q"
-                            value="{{ request('q') }}"
+                            x-model="q"
+                            autocomplete="off"
+                            @input.debounce.150ms="fetchSuggest()"
+                            @focus="if (q.trim()) open = true"
+                            @keydown.arrow-down.prevent="moveDown()"
+                            @keydown.arrow-up.prevent="moveUp()"
+                            @keydown.enter="onEnter($event)"
+                            @keydown.escape="open = false"
                             placeholder="Cari informasi..."
                             class="w-full rounded-xl border border-slate-200/90 bg-slate-100/70 pl-9 pr-14 py-1.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition"
                         >
-                        <kbd class="hidden lg:inline-flex items-center rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
+                        <kbd x-show="!loading" class="hidden lg:inline-flex items-center rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-medium text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none">
                             Ctrl K
                         </kbd>
+                        <svg x-show="loading" x-cloak class="w-4 h-4 text-blue-600 animate-spin absolute right-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+                        </svg>
+                    </div>
+
+                    <!-- Instant Live Search Dropdown -->
+                    <div x-show="open && q.trim().length > 0"
+                         x-transition:enter="transition ease-out duration-150"
+                         x-transition:enter-start="opacity-0 scale-98 -translate-y-1"
+                         x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                         x-transition:leave="transition ease-in duration-100"
+                         x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                         x-transition:leave-end="opacity-0 scale-98 -translate-y-1"
+                         x-cloak
+                         class="absolute top-full left-0 right-0 mt-2 rounded-2xl bg-white shadow-2xl shadow-slate-900/10 border border-slate-200/90 overflow-hidden z-50">
+                        <template x-if="!loading && items.length === 0">
+                            <div class="px-4 py-6 text-center text-xs text-slate-400">
+                                Tidak ada mading yang cocok dengan "<span class="font-semibold text-slate-600" x-text="q"></span>"
+                            </div>
+                        </template>
+
+                        <div x-show="items.length > 0" class="p-1.5 max-h-80 overflow-y-auto">
+                            <template x-for="(item, idx) in items" :key="item.id">
+                                <a :href="item.url"
+                                   @mouseenter="selectedIdx = idx"
+                                   :class="selectedIdx === idx ? 'bg-slate-100' : 'hover:bg-slate-50'"
+                                   class="flex items-start justify-between gap-3 rounded-xl px-3 py-2.5 transition-colors">
+                                    <div class="min-w-0 flex-1">
+                                        <div class="flex items-center gap-1.5 mb-0.5">
+                                            <span class="w-1.5 h-1.5 rounded-full shrink-0" :style="'background-color:' + item.category_color"></span>
+                                            <span class="text-[11px] font-medium text-slate-500" x-text="item.category"></span>
+                                            <template x-if="item.is_official">
+                                                <span class="text-[10px] font-semibold text-blue-600 bg-blue-50 rounded-full px-1.5 py-0.2">Resmi</span>
+                                            </template>
+                                        </div>
+                                        <div class="text-xs font-semibold text-slate-900 truncate" x-text="item.title"></div>
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 shrink-0 mt-0.5" x-text="item.date"></span>
+                                </a>
+                            </template>
+                        </div>
+
+                        <div class="border-t border-slate-100 bg-slate-50/70 px-3 py-2 flex items-center justify-between text-[11px]">
+                            <span class="text-slate-400">↑↓ pilih • Enter buka</span>
+                            <button type="submit" class="font-semibold text-blue-600 hover:text-blue-700">
+                                Lihat semua hasil →
+                            </button>
+                        </div>
                     </div>
                 </form>
             </div>

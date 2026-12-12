@@ -278,6 +278,13 @@ class MadingOnlineTest extends TestCase
             ->assertOk()
             ->assertSee('Lowongan Magang Software Engineer MBKM')
             ->assertDontSee('Draf Magang Rahasia');
+
+        // Instant live search suggest (1 huruf 'L' atau kata 'Magang') tidak membocorkan pending
+        $this->actingAs($this->mahasiswa)
+            ->getJson('/cari/suggest?q=L')
+            ->assertOk()
+            ->assertJsonPath('items.0.title', 'Lowongan Magang Software Engineer MBKM')
+            ->assertJsonMissing(['title' => 'Draf Magang Rahasia']);
     }
 
     public function test_tc08_like_toggle_cegah_laporan_ganda_dan_auto_hide_3_laporan(): void
