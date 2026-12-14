@@ -425,4 +425,106 @@ class MadingOnlineTest extends TestCase
         $this->expectException(\DomainException::class);
         $service->decide($this->admin, $post, ModerationAction::Reject, 'Ditolak oleh moderator kedua');
     }
+
+    public function test_tc13_reset_kata_sandi_domain_kampus_dan_token_valid(): void
+    {
+        $this->get('/lupa-sandi')->assertOk();
+
+        // Domain non-kampus ditolak
+        $this->post('/lupa-sandi', ['email' => 'luar@gmail.com'])
+            ->assertSessionHasErrors('email');
+
+        // Permintaan reset email kampus valid membuat token
+        $this->post('/lupa-sandi', ['email' => $this->mahasiswa->email])
+            ->assertSessionHas('status');
+
+        $this->assertDatabaseHas('password_reset_tokens', ['email' => $this->mahasiswa->email]);
+
+        // Set token diketahui dan selesaikan reset sandi
+        $plainToken = 'test-reset-token-123456';
+        \Illuminate\Support\Facades\DB::table('password_reset_tokens')
+            ->where('email', $this->mahasiswa->email)
+            ->update(['token' => Hash::make($plainToken)]);
+
+        $this->post('/reset-sandi', [
+            'token' => $plainToken,
+            'email' => $this->mahasiswa->email,
+            'password' => 'newpassword123',
+            'password_confirmation' => 'newpassword123',
+        ])->assertRedirect('/login');
+
+        $this->assertTrue(Hash::check('newpassword123', $this->mahasiswa->fresh()->password));
+    }
+
+    public function test_tc14_profil_pengguna_ubah_nama_dan_toggle_email_digest(): void
+    {
+        $this->actingAs($this->mahasiswa)->get('/profil')->assertOk();
+
+        $this->actingAs($this->mahasiswa)->put('/profil', [
+            'name' => 'Rina Kusuma Baru',
+            'email_digest' => false,
+        ])->assertSessionHas('status');
+
+        $fresh = $this->mahasiswa->fresh();
+        $this->assertSame('Rina Kusuma Baru', $fresh->name);
+        $this->assertFalse($fresh->email_digest);
+    }
+
+    public function test_tc15_halaman_kebijakan_privasi_uu_pdp_dan_daily_digest_command(): void
+    {
+        $this->get('/kebijakan-privasi')
+            ->assertOk()
+            ->assertSee('UU No. 27/2022');
+
+        Post::create([
+            'user_id' => $this->dosen->id,
+            'category_id' => $this->category->id,
+            'semester_id' => $this->semester->id,
+            'title' => 'Pengumuman Reguler Untuk Daily Digest',
+            'slug' => 'pengumuman-reguler-digest',
+            'body' => '<p>Konten reguler hari ini.</p>',
+            'type' => PostType::Pengumuman,
+            'status' => PostStatus::Published,
+            'is_important' => false,
+            'published_at' => now()->subHours(2),
+        ]);
+
+        $this->artisan('mading:send-daily-digest')->assertExitCode(0);
+        $this->assertDatabaseHas('activity_logs', ['action' => 'system.daily_digest_sent']);
+    }
+
+    public function test_tc16_hapus_lampiran_oleh_pemilik_dan_blokir_idor(): void
+    {
+        Storage::fake('local');
+        Storage::disk('local')->put('attachments/1/file.pdf', '%PDF-1.4 test');
+
+        $post = Post::create([
+            'user_id' => $this->mahasiswa->id,
+            'category_id' => $this->category->id,
+            'semester_id' => $this->semester->id,
+            'title' => 'Draf Dengan Lampiran',
+            'slug' => 'draf-dengan-lampiran',
+            'body' => '<p>Draf uji hapus lampiran.</p>',
+            'type' => PostType::Karya,
+            'status' => PostStatus::Draft,
+        ]);
+
+        $att = \App\Models\Attachment::create([
+            'post_id' => $post->id,
+            'original_name' => 'file.pdf',
+            'file_path' => 'attachments/1/file.pdf',
+            'disk' => 'local',
+            'mime_type' => 'application/pdf',
+            'size_bytes' => 50,
+        ]);
+
+        $otherMhs = User::factory()->create();
+
+        // Mahasiswa lain dilarang menghapus lampiran orang lain (HTTP 403)
+        $this->actingAs($otherMhs)->delete(route('attachments.destroy', $att))->assertForbidden();
+
+        // Pemilik draf boleh menghapus lampirannya sendiri
+        $this->actingAs($this->mahasiswa)->delete(route('attachments.destroy', $att))->assertRedirect();
+        $this->assertDatabaseMissing('attachments', ['id' => $att->id]);
+    }
 }

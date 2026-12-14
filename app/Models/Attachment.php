@@ -58,4 +58,13 @@ class Attachment extends Model
             ['attachment' => $this->id]
         );
     }
+
+    public function previewSignedUrl(): string
+    {
+        return URL::temporarySignedRoute(
+            'attachments.preview',
+            now()->addMinutes(30),
+            ['attachment' => $this->id]
+        );
+    }
 }

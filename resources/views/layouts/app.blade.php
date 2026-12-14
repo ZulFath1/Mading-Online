@@ -244,11 +244,17 @@
                             <div class="text-xs font-semibold text-slate-900 truncate">{{ $authUser->name }}</div>
                             <div class="text-[11px] text-slate-400 truncate">{{ $authUser->roleLabel() }}</div>
                         </div>
+                        <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
+                            Profil &amp; Preferensi
+                        </a>
                         <a href="{{ route('posts.mine') }}" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
                             Postingan Saya
                         </a>
                         <a href="{{ route('archive.index') }}" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
                             Arsip Semester
+                        </a>
+                        <a href="{{ route('privacy') }}" class="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition">
+                            Kebijakan Privasi
                         </a>
                         @if($authUser->isAdmin())
                             <div class="my-1 border-t border-slate-100"></div>

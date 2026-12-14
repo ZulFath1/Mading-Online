@@ -3,7 +3,17 @@
 @section('title', $post->title)
 
 @section('content')
-<div class="max-w-3xl mx-auto space-y-6" x-data="{ reportModal: false, copied: false }">
+<div class="max-w-3xl mx-auto space-y-6" x-data="{
+    reportModal: false,
+    reportType: 'post',
+    reportId: {{ $post->id }},
+    copied: false,
+    openReport(type, id) {
+        this.reportType = type;
+        this.reportId = id;
+        this.reportModal = true;
+    }
+}">
     <div class="flex items-center justify-between">
         <a href="{{ route('home') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 transition">
             <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18"/></svg>
@@ -88,10 +98,25 @@
             </div>
         @endif
 
-        <!-- Attachments -->
+        <!-- Attachments (Inline Image Preview + Download Cards) -->
         @if($post->attachments->isNotEmpty())
-            <div class="mt-7 pt-6 border-t border-slate-100">
-                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-3">Lampiran</div>
+            <div class="mt-7 pt-6 border-t border-slate-100 space-y-4">
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Lampiran</div>
+
+                @php $imageAtts = $post->attachments->filter(fn ($a) => $a->isImage()); @endphp
+                @if($imageAtts->isNotEmpty())
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        @foreach($imageAtts as $img)
+                            <a href="{{ $img->signedUrl() }}" class="group block overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-50">
+                                <img src="{{ $img->previewSignedUrl() }}"
+                                     alt="{{ $img->alt_text ?: $post->title }}"
+                                     loading="lazy"
+                                     class="w-full h-48 object-cover group-hover:scale-[1.02] transition-transform duration-300">
+                            </a>
+                        @endforeach
+                    </div>
+                @endif
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                     @foreach($post->attachments as $att)
                         <a href="{{ $att->signedUrl() }}"
@@ -127,8 +152,8 @@
                 </button>
             </div>
 
-            <button type="button" @click="reportModal = true"
-                    class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-rose-600 transition">
+            <button type="button" @click="openReport('post', {{ $post->id }})"
+                    class="cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-rose-600 transition">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v1.5M3 21v-6m0 0 2.77-.693a9 9 0 0 1 6.208.682l.108.054a9 9 0 0 0 6.086.71l3.114-.732a48.524 48.524 0 0 1-.005-10.499l-3.11.732a9 9 0 0 1-6.085-.711l-.108-.054a9 9 0 0 0-6.208-.682L3 4.5M3 15V4.5"/></svg>
                 Laporkan
             </button>
@@ -185,13 +210,19 @@
                             @endif
                             <span class="text-slate-400">{{ $comment->created_at->diffForHumans() }}</span>
                         </div>
-                        @can('delete', $comment)
-                            <form action="{{ route('comments.destroy', $comment) }}" method="POST">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="text-slate-400 hover:text-rose-600 text-xs">Hapus</button>
-                            </form>
-                        @endcan
+                        <div class="flex items-center gap-3">
+                            <button type="button" @click="openReport('comment', {{ $comment->id }})"
+                                    class="cursor-pointer text-slate-400 hover:text-rose-600 text-xs transition">
+                                Laporkan
+                            </button>
+                            @can('delete', $comment)
+                                <form action="{{ route('comments.destroy', $comment) }}" method="POST">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="cursor-pointer text-slate-400 hover:text-rose-600 text-xs transition">Hapus</button>
+                                </form>
+                            @endcan
+                        </div>
                     </div>
                     <p class="text-sm text-slate-700 whitespace-pre-line break-anywhere">{{ $comment->body }}</p>
                 </div>
@@ -224,8 +255,8 @@
             <p class="text-xs text-slate-500 mb-4">Laporan akan ditinjau oleh Admin Prodi.</p>
             <form action="{{ route('reports.store') }}" method="POST" class="space-y-4">
                 @csrf
-                <input type="hidden" name="reportable_type" value="post">
-                <input type="hidden" name="reportable_id" value="{{ $post->id }}">
+                <input type="hidden" name="reportable_type" :value="reportType">
+                <input type="hidden" name="reportable_id" :value="reportId">
                 <textarea name="reason" rows="3" required minlength="5" maxlength="255"
                           placeholder="Alasan pelaporan..."
                           class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-rose-500 focus:bg-white focus:outline-none"></textarea>

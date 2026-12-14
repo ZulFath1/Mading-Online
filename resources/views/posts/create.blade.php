@@ -173,5 +173,28 @@
             </button>
         </div>
     </form>
+
+    @if($isEdit && $post->attachments->isNotEmpty())
+        <div class="mt-5 rounded-3xl bg-white border border-slate-200/80 p-6 space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-400">Lampiran Tersimpan ({{ $post->attachments->count() }}/5)</div>
+            <div class="divide-y divide-slate-100">
+                @foreach($post->attachments as $att)
+                    <div class="py-2.5 flex items-center justify-between gap-3 text-xs">
+                        <div class="min-w-0">
+                            <div class="font-semibold text-slate-800 truncate">{{ $att->original_name }}</div>
+                            <div class="text-slate-400">{{ $att->formattedSize() }}</div>
+                        </div>
+                        <form action="{{ route('attachments.destroy', $att) }}" method="POST" onsubmit="return confirm('Hapus lampiran ini?')">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 transition">
+                                Hapus
+                            </button>
+                        </form>
+                    </div>
+                @endforeach
+            </div>
+        </div>
+    @endif
 </div>
 @endsection

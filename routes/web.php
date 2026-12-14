@@ -14,16 +14,25 @@ use App\Http\Controllers\CommentController;
 use App\Http\Controllers\LikeController;
 use App\Http\Controllers\ModerationController;
 use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PostController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SsoController;
 use Illuminate\Support\Facades\Route;
 
-// Guest / Autentikasi (FR-01)
+// Publik (Kebijakan Privasi UU PDP — NFR-04)
+Route::view('/kebijakan-privasi', 'legal.privacy')->name('privacy');
+
+// Guest / Autentikasi & Reset Kata Sandi (FR-01, UC-01, UC-02)
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
     Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:5,1,login')->name('login.store');
+    Route::get('/lupa-sandi', [PasswordResetController::class, 'requestForm'])->name('password.request');
+    Route::post('/lupa-sandi', [PasswordResetController::class, 'sendLink'])->middleware('throttle:5,1,reset')->name('password.email');
+    Route::get('/reset-sandi/{token}', [PasswordResetController::class, 'resetForm'])->name('password.reset');
+    Route::post('/reset-sandi', [PasswordResetController::class, 'update'])->middleware('throttle:5,1,reset')->name('password.update');
     Route::get('/auth/sso/redirect', [SsoController::class, 'redirect'])->name('sso.redirect');
     Route::get('/auth/sso/callback', [SsoController::class, 'callback'])->name('sso.callback');
 });
@@ -41,6 +50,10 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::get('/arsip', [ArchiveController::class, 'index'])->name('archive.index');
     Route::get('/arsip/{code}', [ArchiveController::class, 'show'])->name('archive.show');
 
+    // Profil & Preferensi Pengguna (Tabel 6.2 Matriks CRUD)
+    Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::put('/profil', [ProfileController::class, 'update'])->name('profile.update');
+
     // CRUD Postingan & Lampiran Aman (FR-03)
     Route::get('/posts/create', [PostController::class, 'create'])->name('posts.create');
     Route::post('/posts', [PostController::class, 'store'])->middleware('throttle:10,1,posts')->name('posts.store');
@@ -49,6 +62,8 @@ Route::middleware(['auth', 'active'])->group(function (): void {
     Route::put('/posts/{post}', [PostController::class, 'update'])->name('posts.update');
     Route::delete('/posts/{post}', [PostController::class, 'destroy'])->name('posts.destroy');
     Route::get('/attachments/{attachment}/download', [AttachmentController::class, 'download'])->name('attachments.download');
+    Route::get('/attachments/{attachment}/preview', [AttachmentController::class, 'preview'])->name('attachments.preview');
+    Route::delete('/attachments/{attachment}', [AttachmentController::class, 'destroy'])->name('attachments.destroy');
 
     // Interaksi & Notifikasi (FR-09, FR-10)
     Route::post('/posts/{post}/like', [LikeController::class, 'toggle'])->middleware('throttle:30,1,likes')->name('posts.like');

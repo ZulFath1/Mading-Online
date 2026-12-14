@@ -122,8 +122,8 @@
                         <input type="checkbox" name="remember" class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                         <span>Tetap masuk</span>
                     </label>
-                    <a href="{{ route('sso.redirect') }}" class="text-xs font-semibold text-blue-600 hover:text-blue-700">
-                        Masuk via SSO ULM →
+                    <a href="{{ route('password.request') }}" class="text-xs font-medium text-slate-500 hover:text-blue-600 transition">
+                        Lupa sandi?
                     </a>
                 </div>
 
@@ -131,6 +131,15 @@
                         class="w-full rounded-xl bg-slate-900 px-4 py-3 text-sm font-semibold text-white hover:bg-blue-600 active:scale-[0.99] transition shadow-sm">
                     Masuk ke Mading
                 </button>
+
+                <div class="flex items-center justify-between pt-2 text-[11px] text-slate-400">
+                    <a href="{{ route('sso.redirect') }}" class="font-semibold text-blue-600 hover:text-blue-700">
+                        Masuk via SSO ULM →
+                    </a>
+                    <a href="{{ route('privacy') }}" class="hover:text-slate-700 underline underline-offset-2">
+                        Kebijakan Privasi
+                    </a>
+                </div>
             </form>
         </div>
     </div>
