@@ -7,6 +7,7 @@ use App\Enums\PostStatus;
 use App\Enums\PostType;
 use App\Enums\RoleEnum;
 use App\Models\AppNotification;
+use App\Models\Attachment;
 use App\Models\Category;
 use App\Models\Post;
 use App\Models\Role;
@@ -16,6 +17,7 @@ use App\Services\ArchiveService;
 use App\Services\ModerationService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -442,7 +444,7 @@ class MadingOnlineTest extends TestCase
 
         // Set token diketahui dan selesaikan reset sandi
         $plainToken = 'test-reset-token-123456';
-        \Illuminate\Support\Facades\DB::table('password_reset_tokens')
+        DB::table('password_reset_tokens')
             ->where('email', $this->mahasiswa->email)
             ->update(['token' => Hash::make($plainToken)]);
 
@@ -509,7 +511,7 @@ class MadingOnlineTest extends TestCase
             'status' => PostStatus::Draft,
         ]);
 
-        $att = \App\Models\Attachment::create([
+        $att = Attachment::create([
             'post_id' => $post->id,
             'original_name' => 'file.pdf',
             'file_path' => 'attachments/1/file.pdf',

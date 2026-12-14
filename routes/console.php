@@ -46,7 +46,7 @@ Artisan::command('mading:send-daily-digest', function () {
                         }
                     );
                     $sent++;
-                } catch (\Throwable $e) {
+                } catch (Throwable $e) {
                     Log::warning('Gagal kirim daily digest', ['email' => $user->email, 'error' => $e->getMessage()]);
                 }
             }
