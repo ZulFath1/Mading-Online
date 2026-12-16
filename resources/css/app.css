@@ -1,0 +1,135 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+@theme {
+    --font-sans: 'Plus Jakarta Sans', 'Inter', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+html {
+    scroll-behavior: smooth;
+    scrollbar-gutter: stable;
+}
+
+html, body {
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Redesigned ultra-minimal scrollbar (hampir tak terlihat, muncul halus saat hover) */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background-color: rgba(148, 163, 184, 0.25);
+    border-radius: 9999px;
+    transition: background-color 0.2s ease;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(100, 116, 139, 0.55);
+}
+
+::-webkit-scrollbar-button {
+    display: none;
+}
+
+/* Hide scrollbar sepenuhnya untuk horizontal pill bar & list ringkas */
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+/* Intuitive Spring / Ease-Out Micro-Animations */
+@keyframes fadeUpSoft {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes popIn {
+    from {
+        opacity: 0;
+        transform: scale(0.92);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+.animate-fade-up {
+    animation: fadeUpSoft 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-pop-in {
+    animation: popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    .animate-fade-up,
+    .animate-pop-in {
+        animation: none !important;
+    }
+}
+
+.prose-mading,
+.break-anywhere {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+}
+
+.prose-mading p {
+    margin-bottom: 0.9rem;
+    line-height: 1.75;
+    color: #334155;
+}
+
+.prose-mading strong {
+    color: #0f172a;
+    font-weight: 600;
+}
+
+.prose-mading ul,
+.prose-mading ol {
+    margin-left: 1.25rem;
+    margin-bottom: 0.9rem;
+    list-style-type: disc;
+}
+
+.prose-mading a {
+    color: #2563eb;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
