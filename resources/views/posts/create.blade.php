@@ -94,12 +94,12 @@
             </div>
         </div>
 
-        <!-- Body -->
+        <!-- Body (Pertahankan format HTML tersanitasi saat edit) -->
         <div>
             <label for="body" class="block text-xs font-semibold text-slate-700 mb-1.5">Isi</label>
             <textarea id="body" name="body" rows="6" required minlength="10"
                       placeholder="Tulis detail informasi..."
-                      class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition">{{ old('body', $post ? strip_tags($post->body) : '') }}</textarea>
+                      class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition">{{ old('body', $post ? $post->body : '') }}</textarea>
         </div>
 
         <!-- Interactive Tag Chips -->

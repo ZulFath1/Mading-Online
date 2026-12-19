@@ -36,7 +36,8 @@ class PostPolicy
         }
 
         if ($user->isDosen()) {
-            return true;
+            // Dosen tidak boleh mengedit/menerbitkan ulang postingan yang disembunyikan admin atau sudah diarsipkan
+            return ! in_array($post->status, [PostStatus::Hidden, PostStatus::Archived], true);
         }
 
         // Mahasiswa hanya boleh mengubah postingan miliknya yang masih draft atau ditolak
@@ -54,7 +55,7 @@ class PostPolicy
         }
 
         if ($user->isDosen()) {
-            return true;
+            return ! in_array($post->status, [PostStatus::Hidden, PostStatus::Archived], true);
         }
 
         return $post->status === PostStatus::Draft;

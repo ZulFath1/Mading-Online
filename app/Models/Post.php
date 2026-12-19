@@ -10,9 +10,23 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Support\Facades\Storage;
 
 class Post extends Model
 {
+    protected static function booted(): void
+    {
+        static::deleting(function (Post $post): void {
+            $post->loadMissing('attachments');
+            foreach ($post->attachments as $attachment) {
+                if (Storage::disk($attachment->disk)->exists($attachment->file_path)) {
+                    Storage::disk($attachment->disk)->delete($attachment->file_path);
+                }
+            }
+            Storage::disk('local')->deleteDirectory('attachments/'.$post->id);
+        });
+    }
+
     protected $fillable = [
         'user_id',
         'category_id',

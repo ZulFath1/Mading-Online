@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PostStatus;
 use App\Models\Like;
 use App\Models\Post;
 use Illuminate\Http\RedirectResponse;
@@ -11,6 +12,10 @@ class LikeController extends Controller
 {
     public function toggle(Request $request, Post $post): RedirectResponse
     {
+        if (! in_array($post->status, [PostStatus::Published, PostStatus::Archived], true)) {
+            abort(403, 'Hanya postingan yang sudah terbit yang dapat disukai.');
+        }
+
         $userId = $request->user()->id;
 
         $existing = Like::where('user_id', $userId)->where('post_id', $post->id)->exists();

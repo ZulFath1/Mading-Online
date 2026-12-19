@@ -49,9 +49,9 @@ class NotificationService
                     AppNotification::insert($rows);
                 }
 
-                // Email adapter (Mailpit/Mailtrap/Log di demo lokal — CR-02)
+                // Email adapter (Mailpit/Mailtrap/Log di demo lokal — CR-02) ke seluruh penerima dalam chunk
                 if ($post->is_important) {
-                    foreach ($users->take(60) as $user) {
+                    foreach ($users as $user) {
                         try {
                             Mail::raw(
                                 "Halo {$user->name},\n\nTerdapat pengumuman penting baru di Mading Online Prodi TI FT ULM:\n\"{$post->title}\"\n\nBuka selengkapnya di: ".url($url),

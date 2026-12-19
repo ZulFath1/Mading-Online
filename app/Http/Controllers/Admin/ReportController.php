@@ -52,6 +52,26 @@ class ReportController extends Controller
             } elseif ($target instanceof Comment) {
                 $target->update(['is_hidden' => true]);
             }
+        } elseif ($validated['decision'] === 'dismiss') {
+            // Jika tidak ada lagi laporan terbuka/dikabulkan pada konten yang tersembunyi otomatis, pulihkan kembali
+            $hasRemainingActiveReports = Report::where('reportable_type', $report->reportable_type)
+                ->where('reportable_id', $report->reportable_id)
+                ->whereIn('status', [ReportStatus::Open->value, ReportStatus::ResolvedHidden->value])
+                ->exists();
+
+            if (! $hasRemainingActiveReports) {
+                $target = $report->reportable;
+                if ($target instanceof Post && $target->status === PostStatus::Hidden) {
+                    $target->update([
+                        'status' => PostStatus::Published,
+                        'published_at' => $target->published_at ?? now(),
+                    ]);
+                    ActivityLog::record('post.restored_after_report_dismissed', $request->user(), $target);
+                } elseif ($target instanceof Comment && $target->is_hidden) {
+                    $target->update(['is_hidden' => false]);
+                    ActivityLog::record('comment.restored_after_report_dismissed', $request->user(), $target);
+                }
+            }
         }
 
         AppNotification::create([

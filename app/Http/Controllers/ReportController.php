@@ -24,6 +24,18 @@ class ReportController extends Controller
         $modelClass = $typeMap[$request->validated('reportable_type')];
         $target = $modelClass::findOrFail($request->validated('reportable_id'));
 
+        // Hanya konten yang sudah tampil publik yang dapat dilaporkan
+        if ($target instanceof Post && ! in_array($target->status, [PostStatus::Published, PostStatus::Archived], true)) {
+            abort(403, 'Postingan yang belum terbit tidak dapat dilaporkan.');
+        }
+
+        if ($target instanceof Comment) {
+            $parentPost = $target->post;
+            if ($target->is_hidden || ! $parentPost || ! in_array($parentPost->status, [PostStatus::Published, PostStatus::Archived], true)) {
+                abort(403, 'Komentar pada konten yang belum terbit tidak dapat dilaporkan.');
+            }
+        }
+
         $duplicate = Report::where('reporter_id', $user->id)
             ->where('reportable_type', $modelClass)
             ->where('reportable_id', $target->id)
