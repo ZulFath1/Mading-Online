@@ -62,25 +62,25 @@ class SecurityAndDataLeakageTest extends TestCase
         $this->admin = User::factory()->admin()->create([
             'nim_nip' => '19850101SECRET01',
             'email' => 'admin.sec@ulm.ac.id',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make($this->testPassword),
         ]);
 
         $this->dosen = User::factory()->dosen()->create([
             'nim_nip' => '19880412SECRET02',
             'email' => 'dosen.sec@ulm.ac.id',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make($this->testPassword),
         ]);
 
         $this->mhs1 = User::factory()->create([
             'nim_nip' => '2410817SECRET101',
             'email' => 'mhs1.sec@mhs.ulm.ac.id',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make($this->testPassword),
         ]);
 
         $this->mhs2 = User::factory()->create([
             'nim_nip' => '2410817SECRET202',
             'email' => 'mhs2.sec@mhs.ulm.ac.id',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make($this->testPassword),
         ]);
     }
 
@@ -314,7 +314,7 @@ class SecurityAndDataLeakageTest extends TestCase
 
         $this->post('/login', [
             'email' => 'mhs1.sec@mhs.ulm.ac.id',
-            'password' => 'password123',
+            'password' => $this->testPassword,
         ])->assertRedirect('/');
 
         $sessionAfterLogin = session()->getId();

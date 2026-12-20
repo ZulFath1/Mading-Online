@@ -37,7 +37,7 @@
             @endif
         </div>
 
-        <span class="text-[11px] text-slate-400 shrink-0 tabular-nums">
+        <span class="text-[11px] text-slate-600 shrink-0 tabular-nums">
             {{ ($post->published_at ?? $post->created_at)->diffForHumans() }}
         </span>
     </div>
@@ -50,7 +50,7 @@
     </h3>
 
     <p class="text-sm text-slate-500 line-clamp-2 leading-relaxed mb-3.5 break-anywhere">
-        {{ \Illuminate\Support\Str::limit(strip_tags($post->body), 145) }}
+        {{ \App\Support\HtmlSanitizer::excerpt($post->body, 145) }}
     </p>
 
     <!-- Footer Row -->
@@ -62,7 +62,7 @@
             <span class="text-xs font-medium text-slate-600 truncate">{{ $post->user?->name ?? 'Pengguna' }}</span>
         </div>
 
-        <div class="flex items-center gap-3.5 text-xs text-slate-400 shrink-0 tabular-nums">
+        <div class="flex items-center gap-3.5 text-xs text-slate-600 shrink-0 tabular-nums">
             <span class="inline-flex items-center gap-1">
                 <svg class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12Z"/></svg>
                 {{ $post->likes_count ?? 0 }}

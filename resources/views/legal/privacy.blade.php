@@ -15,7 +15,7 @@
     <div class="rounded-3xl bg-white border border-slate-200/80 p-6 sm:p-8 space-y-5 text-sm text-slate-600 leading-relaxed">
         <section>
             <h2 class="text-sm font-bold text-slate-900 mb-1.5">1. Prinsip Minimalisasi Data (UU No. 27/2022)</h2>
-            <p>Sistem hanya menyimpan data identitas akademik minimal yang dibutuhkan untuk autentikasi dan operasional mading: nama tampilan, email institusi (<code>@ulm.ac.id</code> / <code>@mhs.ulm.ac.id</code>), peran pengguna, dan NIM/NIP terenkripsi akses.</p>
+            <p>Sistem menyimpan nama tampilan, email institusi, peran, serta NIM atau NIP untuk pengelolaan akun. NIM dan NIP disimpan sebagai teks di basis data dan disembunyikan saat data akun diubah ke JSON. Gunakan identitas fiktif selama demo.</p>
         </section>
 
         <section>
@@ -25,7 +25,7 @@
 
         <section>
             <h2 class="text-sm font-bold text-slate-900 mb-1.5">3. Pencatatan Aktivitas &amp; Hak Pengguna</h2>
-            <p>Log waktu login terakhir dan waktu baca pertama digunakan secara agregat pada Dashboard Analitik Program Studi untuk mengevaluasi efektivitas penyebaran informasi. Pengguna dapat mengelola preferensi ringkasan email harian melalui halaman Profil Saya.</p>
+            <p>Catatan aktivitas dapat memuat alamat IP dan informasi peramban. Waktu masuk dan waktu baca pertama digunakan secara agregat pada Dashboard Analitik Program Studi untuk mengevaluasi efektivitas penyebaran informasi. Pengguna dapat mengelola preferensi ringkasan email harian melalui halaman Profil Saya.</p>
         </section>
     </div>
 </div>

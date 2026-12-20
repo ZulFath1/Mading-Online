@@ -61,17 +61,17 @@ class MadingOnlineTest extends TestCase
 
         $this->admin = User::factory()->admin()->create([
             'email' => 'admin@ulm.ac.id',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make($this->testPassword),
         ]);
 
         $this->dosen = User::factory()->dosen()->create([
             'email' => 'dosen@ulm.ac.id',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make($this->testPassword),
         ]);
 
         $this->mahasiswa = User::factory()->create([
             'email' => 'mhs@mhs.ulm.ac.id',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make($this->testPassword),
         ]);
     }
 
@@ -80,23 +80,23 @@ class MadingOnlineTest extends TestCase
         // Domain non-kampus ditolak (RB-01)
         $this->post('/login', [
             'email' => 'orang@gmail.com',
-            'password' => 'password123',
+            'password' => $this->testPassword,
         ])->assertSessionHasErrors('email');
 
         // Akun nonaktif ditolak
         User::factory()->inactive()->create([
             'email' => 'nonaktif@mhs.ulm.ac.id',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make($this->testPassword),
         ]);
         $this->post('/login', [
             'email' => 'nonaktif@mhs.ulm.ac.id',
-            'password' => 'password123',
+            'password' => $this->testPassword,
         ])->assertSessionHasErrors('email');
 
         // Login valid berhasil & mencatat last_login_at
         $this->post('/login', [
             'email' => 'mhs@mhs.ulm.ac.id',
-            'password' => 'password123',
+            'password' => $this->testPassword,
         ])->assertRedirect('/');
 
         $this->assertAuthenticatedAs($this->mahasiswa);
@@ -451,11 +451,11 @@ class MadingOnlineTest extends TestCase
         $this->post('/reset-sandi', [
             'token' => $plainToken,
             'email' => $this->mahasiswa->email,
-            'password' => 'newpassword123',
-            'password_confirmation' => 'newpassword123',
+            'password' => $this->testPassword.'-new',
+            'password_confirmation' => $this->testPassword.'-new',
         ])->assertRedirect('/login');
 
-        $this->assertTrue(Hash::check('newpassword123', $this->mahasiswa->fresh()->password));
+        $this->assertTrue(Hash::check($this->testPassword.'-new', $this->mahasiswa->fresh()->password));
     }
 
     public function test_tc14_profil_pengguna_ubah_nama_dan_toggle_email_digest(): void
@@ -528,5 +528,89 @@ class MadingOnlineTest extends TestCase
         // Pemilik draf boleh menghapus lampirannya sendiri
         $this->actingAs($this->mahasiswa)->delete(route('attachments.destroy', $att))->assertRedirect();
         $this->assertDatabaseMissing('attachments', ['id' => $att->id]);
+    }
+
+    public function test_repeated_logins_are_counted_once_in_each_week(): void
+    {
+        $now = \Carbon\Carbon::now(\App\Support\CampusTime::ZONE);
+        foreach ([$now->copy()->subWeek(), $now->copy(), $now->copy()] as $time) {
+            \App\Models\ActivityLog::create([
+                'user_id' => $this->mahasiswa->id,
+                'action' => 'auth.login_success',
+                'created_at' => $time->utc(),
+            ]);
+        }
+        \App\Models\ActivityLog::record('auth.login_success', $this->admin);
+        \App\Models\ActivityLog::record('auth.login_failed', $this->mahasiswa);
+
+        $trend = app(\App\Services\AnalyticsService::class)->getDashboardData()['weekly_trend'];
+        $this->assertSame([0, 0, 1, 1], array_column($trend, 'logins'));
+    }
+
+    public function test_csv_matches_published_count_at_wita_midnight(): void
+    {
+        $attributes = [
+            'user_id' => $this->admin->id,
+            'category_id' => $this->category->id,
+            'semester_id' => $this->semester->id,
+            'body' => '<p>Pengumuman ujian.</p>',
+            'type' => PostType::Pengumuman,
+        ];
+        foreach (['15:59:59', '16:00:00', null] as $i => $time) {
+            $post = Post::create($attributes + [
+                'title' => 'Ujian '.$i,
+                'slug' => 'ujian-'.$i,
+                'status' => $time ? PostStatus::Published : PostStatus::Draft,
+                'published_at' => $time ? '2026-12-19 '.$time : null,
+            ]);
+            $post->created_at = '2026-11-01 12:00:00';
+            $post->save();
+        }
+
+        $svc = app(\App\Services\AnalyticsService::class);
+        $rows = $svc->getExportRows('2026-12-20', '2026-12-20');
+        $kpi = $svc->getDashboardData('2026-12-20', '2026-12-20')['kpi'];
+        $this->assertCount(2, $rows);
+        $this->assertSame('Ujian 1', $rows[1][1]);
+        $this->assertSame('2026-12-20 00:00', $rows[1][7]);
+        $this->assertSame(count($rows) - 1, $kpi['published_count']);
+    }
+
+    public function test_attachment_overflow_rolls_back_the_edit(): void
+    {
+        $post = Post::create([
+            'user_id' => $this->mahasiswa->id,
+            'category_id' => $this->category->id,
+            'semester_id' => $this->semester->id,
+            'title' => 'Draf awal',
+            'slug' => 'draf-awal',
+            'body' => '<p>Isi draf mahasiswa.</p>',
+            'type' => PostType::Karya,
+            'status' => PostStatus::Draft,
+        ]);
+        for ($i = 0; $i < 4; $i++) {
+            $post->attachments()->create([
+                'original_name' => $i.'.pdf',
+                'file_path' => 'dummy/'.$i.'.pdf',
+                'disk' => 'local',
+                'mime_type' => 'application/pdf',
+                'size_bytes' => 100,
+            ]);
+        }
+
+        try {
+            app(\App\Services\PostService::class)->updatePost($this->mahasiswa, $post, [
+                'title' => 'Judul yang harus dibatalkan',
+                'body' => 'Isi baru untuk pengujian.',
+                'type' => PostType::Karya->value,
+                'category_id' => $this->category->id,
+                'submit_action' => 'draft',
+            ], [UploadedFile::fake()->create('a.pdf'), UploadedFile::fake()->create('b.pdf')]);
+            $this->fail('Lampiran melebihi kuota harus ditolak.');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            $this->assertArrayHasKey('attachments', $e->errors());
+        }
+        $this->assertSame('Draf awal', $post->fresh()->title);
+        $this->assertSame(4, $post->attachments()->count());
     }
 }

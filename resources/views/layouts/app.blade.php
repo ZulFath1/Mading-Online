@@ -6,12 +6,24 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Mading Online') — TI ULM</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <style>
+        /* Match the md breakpoint of the header search, including prebuilt assets. */
+        @media (width < 48rem) {
+            body.has-campus-nav { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); }
+            .campus-nav { padding-bottom: env(safe-area-inset-bottom); height: calc(3.75rem + env(safe-area-inset-bottom)); }
+        }
+        @media (width >= 48rem) { .campus-nav { display: none; } }
+        @media (width < 64rem) { .desktop-dashboard { display: none; } }
+        dialog::backdrop { background: rgb(15 23 42 / 45%); }
+        .upload-choice:focus-within { outline: 2px solid #1d4ed8; outline-offset: 3px; }
+    </style>
 </head>
-<body class="bg-[#F8FAFC] text-slate-900 min-h-screen flex flex-col pb-16 sm:pb-0 selection:bg-blue-100 selection:text-blue-900"
+<body class="{{ auth()->check() ? 'has-campus-nav' : '' }} bg-[#F8FAFC] text-slate-900 min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-900"
       x-data="{
           focusSearch() {
               const el = document.getElementById('global-search-input');
-              if (el) { el.focus(); el.select(); }
+              if (el?.getClientRects().length) { el.focus(); el.select(); }
+              else document.getElementById('mobile-search')?.click();
           }
       }"
       @keydown.window.prevent.ctrl.k="focusSearch()"
@@ -50,41 +62,47 @@
                           items: [],
                           selectedIdx: -1,
                           controller: null,
+                          failed: false,
+                          suggestionTimer: null,
+                          queueSuggestions() {
+                              this.resetResults();
+                              this.suggestionTimer = setTimeout(() => this.fetchSuggest(), 150);
+                          },
+                          resetResults() {
+                              clearTimeout(this.suggestionTimer);
+                              this.controller?.abort();
+                              this.controller = null;
+                              this.items = [];
+                              this.selectedIdx = -1;
+                              this.loading = this.failed = this.open = false;
+                          },
                           async fetchSuggest() {
+                              this.resetResults();
                               const term = this.q.trim();
-                              if (!term) {
-                                  this.items = [];
-                                  this.open = false;
-                                  this.selectedIdx = -1;
-                                  return;
-                              }
-                              if (this.controller) this.controller.abort();
-                              this.controller = new AbortController();
-                              this.loading = true;
-                              this.open = true;
+                              if (!term || document.activeElement !== this.$refs.searchBox) return;
+                              const controller = new AbortController();
+                              this.controller = controller;
+                              this.loading = this.open = true;
                               try {
                                   const res = await fetch('{{ route('search.suggest') }}?q=' + encodeURIComponent(term), {
-                                      signal: this.controller.signal,
+                                      signal: controller.signal,
                                       headers: { 'Accept': 'application/json' }
                                   });
-                                  if (res.ok) {
-                                      const data = await res.json();
-                                      this.items = data.items || [];
-                                      this.selectedIdx = -1;
-                                  }
+                                  if (!res.ok) throw new Error();
+                                  const data = await res.json();
+                                  if (!controller.signal.aborted) this.items = data.items || [];
                               } catch (e) {
-                                  if (e.name !== 'AbortError') this.items = [];
+                                  if (!controller.signal.aborted) this.failed = true;
                               } finally {
-                                  this.loading = false;
+                                  if (!controller.signal.aborted) this.loading = false;
                               }
                           },
-                          moveDown() {
-                              if (!this.open || this.items.length === 0) return;
-                              this.selectedIdx = (this.selectedIdx + 1) % this.items.length;
-                          },
-                          moveUp() {
-                              if (!this.open || this.items.length === 0) return;
-                              this.selectedIdx = (this.selectedIdx - 1 + this.items.length) % this.items.length;
+                          move(delta) {
+                              if (!this.open || !this.items.length) return;
+                              const i = this.selectedIdx;
+                              this.selectedIdx = i < 0 ? (delta > 0 ? 0 : this.items.length - 1)
+                                  : (i + delta + this.items.length) % this.items.length;
+                              this.$nextTick(() => document.getElementById('suggestion-' + this.selectedIdx)?.scrollIntoView({block: 'nearest'}));
                           },
                           onEnter(e) {
                               if (this.open && this.selectedIdx >= 0 && this.items[this.selectedIdx]) {
@@ -93,24 +111,27 @@
                               }
                           }
                       }"
-                      @click.outside="open = false"
+                      @click.outside="resetResults()"
+                      @focusout="if ($event.relatedTarget && !$el.contains($event.relatedTarget)) resetResults()"
                       class="hidden md:flex items-center flex-1 max-w-md relative">
                     <div class="relative w-full group">
                         <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none group-focus-within:text-blue-600 transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                             <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 6.05 6.05a7.5 7.5 0 0 0 10.6 10.6Z"/>
                         </svg>
                         <input
-                            id="global-search-input"
+                            id="global-search-input" x-ref="searchBox" aria-label="Cari informasi"
+                            role="combobox" aria-autocomplete="list" aria-controls="search-options"
+                            :aria-expanded="open" :aria-activedescendant="open && selectedIdx >= 0 ? 'suggestion-' + selectedIdx : null"
                             type="search"
                             name="q"
                             x-model="q"
                             autocomplete="off"
-                            @input.debounce.150ms="fetchSuggest()"
-                            @focus="if (q.trim()) open = true"
-                            @keydown.arrow-down.prevent="moveDown()"
-                            @keydown.arrow-up.prevent="moveUp()"
+                            @input="queueSuggestions()"
+                            @focus="if (q.trim()) fetchSuggest()"
+                            @keydown.arrow-down.prevent="move(1)"
+                            @keydown.arrow-up.prevent="move(-1)"
                             @keydown.enter="onEnter($event)"
-                            @keydown.escape="open = false"
+                            @keydown.escape="resetResults()"
                             placeholder="Cari informasi..."
                             class="w-full rounded-xl border border-slate-200/90 bg-slate-100/70 pl-9 pr-14 py-1.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition"
                         >
@@ -133,15 +154,16 @@
                          x-transition:leave-end="opacity-0 scale-98 -translate-y-1"
                          x-cloak
                          class="absolute top-full left-0 right-0 mt-2 rounded-2xl bg-white shadow-2xl shadow-slate-900/10 border border-slate-200/90 overflow-hidden z-50">
-                        <template x-if="!loading && items.length === 0">
+                        <p x-show="failed" role="status" class="px-4 py-2 text-xs text-slate-600">Saran belum tersedia. Tekan Enter untuk mencari.</p>
+                        <template x-if="!loading && !failed && items.length === 0">
                             <div class="px-4 py-6 text-center text-xs text-slate-400">
                                 Tidak ada mading yang cocok dengan "<span class="font-semibold text-slate-600" x-text="q"></span>"
                             </div>
                         </template>
 
-                        <div x-show="items.length > 0" class="p-1.5 max-h-80 overflow-y-auto">
+                        <div id="search-options" role="listbox" aria-label="Saran pencarian" x-show="items.length > 0" class="p-1.5 max-h-80 overflow-y-auto">
                             <template x-for="(item, idx) in items" :key="item.id">
-                                <a :href="item.url"
+                                <a :href="item.url" role="option" tabindex="-1" :id="'suggestion-' + idx" :aria-selected="selectedIdx === idx"
                                    @mouseenter="selectedIdx = idx"
                                    :class="selectedIdx === idx ? 'bg-slate-100' : 'hover:bg-slate-50'"
                                    class="flex items-start justify-between gap-3 rounded-xl px-3 py-2.5 transition-colors">
@@ -155,13 +177,13 @@
                                         </div>
                                         <div class="text-xs font-semibold text-slate-900 truncate" x-text="item.title"></div>
                                     </div>
-                                    <span class="text-[10px] text-slate-400 shrink-0 mt-0.5" x-text="item.date"></span>
+                                    <span class="text-[10px] text-slate-600 shrink-0 mt-0.5" x-text="item.date"></span>
                                 </a>
                             </template>
                         </div>
 
                         <div class="border-t border-slate-100 bg-slate-50/80 px-3 py-2.5 flex items-center justify-between gap-2 text-[11px]">
-                            <span class="text-slate-400">↑↓ pilih • Enter buka</span>
+                            <span class="text-slate-600">↑↓ pilih • Enter buka</span>
                             <button type="submit"
                                     class="group cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-blue-600 active:scale-[0.97] transition shadow-xs">
                                 <span>Lihat semua hasil</span>
@@ -176,7 +198,7 @@
 
             <!-- Primary Actions -->
             <nav class="flex items-center gap-1.5 sm:gap-2">
-                <a href="{{ route('posts.create') }}"
+                <a href="{{ route('posts.create') }}" aria-label="{{ $authUser->isModerator() ? 'Terbitkan' : 'Ajukan' }}"
                    class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs sm:text-sm font-medium text-white hover:bg-blue-600 active:scale-[0.98] transition">
                     <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/>
@@ -198,7 +220,7 @@
 
                 @if($authUser->isAdmin())
                 <a href="{{ route('admin.dashboard') }}"
-                   class="hidden sm:inline-flex items-center rounded-xl px-3 py-2 text-xs sm:text-sm font-medium transition {{ request()->routeIs('admin.*') ? 'bg-slate-900/5 text-slate-900' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
+                   class="desktop-dashboard inline-flex items-center rounded-xl px-3 py-2 text-xs sm:text-sm font-medium transition {{ request()->routeIs('admin.*') ? 'bg-slate-900/5 text-slate-900' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' }}">
                     Dashboard
                 </a>
                 @endif
@@ -219,7 +241,7 @@
 
                 <!-- Profile Menu -->
                 <div x-data="{ open: false }" class="relative">
-                    <button @click="open = !open" type="button"
+                    <button @click="open = !open" type="button" aria-label="Menu akun" :aria-expanded="open" @keydown.escape.window="open = false"
                             class="flex items-center gap-2 rounded-xl border border-slate-200/90 bg-white pl-1.5 pr-2.5 py-1 hover:border-slate-300 transition">
                         <div class="w-7 h-7 rounded-lg bg-slate-900 text-white font-semibold text-xs flex items-center justify-center">
                             {{ strtoupper(substr($authUser->name, 0, 1)) }}
@@ -333,20 +355,20 @@
 
     <!-- Mobile Bottom Navigation (Crisp SVGs, 44px+ touch targets) -->
     @auth
-    <nav class="sm:hidden fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200/80 z-30 grid grid-cols-4 h-15">
-        <a href="{{ route('home') }}" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium {{ request()->routeIs('home') ? 'text-blue-600' : 'text-slate-400' }}">
+    <nav aria-label="Navigasi seluler" class="campus-nav fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur-md border-t border-slate-200/80 z-30 grid grid-cols-4 h-15">
+        <a href="{{ route('home') }}" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium {{ request()->routeIs('home') ? 'text-blue-600' : 'text-slate-600' }}">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75"/></svg>
             <span>Beranda</span>
         </a>
-        <a href="{{ route('search.index') }}" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium {{ request()->routeIs('search.*') ? 'text-blue-600' : 'text-slate-400' }}">
+        <a id="mobile-search" href="{{ route('search.index') }}" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium {{ request()->routeIs('search.*') ? 'text-blue-600' : 'text-slate-600' }}">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35m0 0A7.5 7.5 0 1 0 6.05 6.05a7.5 7.5 0 0 0 10.6 10.6Z"/></svg>
             <span>Cari</span>
         </a>
-        <a href="{{ route('archive.index') }}" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium {{ request()->routeIs('archive.*') ? 'text-blue-600' : 'text-slate-400' }}">
+        <a href="{{ route('archive.index') }}" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium {{ request()->routeIs('archive.*') ? 'text-blue-600' : 'text-slate-600' }}">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z"/></svg>
             <span>Arsip</span>
         </a>
-        <a href="{{ route('posts.mine') }}" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium {{ request()->routeIs('posts.mine') ? 'text-blue-600' : 'text-slate-400' }}">
+        <a href="{{ route('posts.mine') }}" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium {{ request()->routeIs('posts.mine') ? 'text-blue-600' : 'text-slate-600' }}">
             <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z"/></svg>
             <span>Saya</span>
         </a>

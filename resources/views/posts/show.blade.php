@@ -4,14 +4,16 @@
 
 @section('content')
 <div class="max-w-3xl mx-auto space-y-6" x-data="{
-    reportModal: false,
+
     reportType: 'post',
     reportId: {{ $post->id }},
     copied: false,
     openReport(type, id) {
         this.reportType = type;
         this.reportId = id;
-        this.reportModal = true;
+        this.$refs.reason.value = '';
+        this.$refs.dialog.showModal();
+        this.$refs.reason.focus();
     }
 }">
     <div class="flex items-center justify-between">
@@ -20,7 +22,7 @@
             Beranda
         </a>
         @if($post->semester)
-            <span class="text-xs text-slate-400">{{ $post->semester->name }}</span>
+            <span class="text-xs text-slate-600">{{ $post->semester->name }}</span>
         @endif
     </div>
 
@@ -57,8 +59,8 @@
                 </div>
                 <div class="leading-tight">
                     <div class="text-sm font-semibold text-slate-900">{{ $post->user?->name }}</div>
-                    <div class="text-xs text-slate-400">
-                        {{ $post->user?->roleLabel() }} • {{ ($post->published_at ?? $post->created_at)->format('d M Y, H:i') }} • {{ $post->views_count }} views
+                    <div class="text-xs text-slate-600">
+                        {{ $post->user?->roleLabel() }} • {{ ($post->published_at ?? $post->created_at)->copy()->setTimezone(\App\Support\CampusTime::ZONE)->format('d M Y, H:i') }} WITA • {{ $post->views_count }} views
                     </div>
                 </div>
             </div>
@@ -101,7 +103,7 @@
         <!-- Attachments (Inline Image Preview + Download Cards) -->
         @if($post->attachments->isNotEmpty())
             <div class="mt-7 pt-6 border-t border-slate-100 space-y-4">
-                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Lampiran</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600">Lampiran</div>
 
                 @php $imageAtts = $post->attachments->filter(fn ($a) => $a->isImage()); @endphp
                 @if($imageAtts->isNotEmpty())
@@ -123,7 +125,7 @@
                            class="flex items-center justify-between rounded-xl border border-slate-200/90 bg-slate-50/70 px-4 py-3 hover:border-blue-400 hover:bg-blue-50/40 transition">
                             <div class="min-w-0 pr-3">
                                 <div class="text-xs font-semibold text-slate-800 truncate">{{ $att->original_name }}</div>
-                                <div class="text-[11px] text-slate-400">{{ $att->formattedSize() }}</div>
+                                <div class="text-[11px] text-slate-600">{{ $att->formattedSize() }}</div>
                             </div>
                             <span class="text-xs font-semibold text-blue-600 shrink-0">Unduh</span>
                         </a>
@@ -132,6 +134,7 @@
             </div>
         @endif
 
+        @if (in_array($post->status, [\App\Enums\PostStatus::Published, \App\Enums\PostStatus::Archived], true))
         <!-- Interactive Action Bar -->
         <div class="mt-8 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2">
@@ -153,17 +156,18 @@
             </div>
 
             <button type="button" @click="openReport('post', {{ $post->id }})"
-                    class="cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-rose-600 transition">
+                    class="cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-rose-600 transition">
                 <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3v1.5M3 21v-6m0 0 2.77-.693a9 9 0 0 1 6.208.682l.108.054a9 9 0 0 0 6.086.71l3.114-.732a48.524 48.524 0 0 1-.005-10.499l-3.11.732a9 9 0 0 1-6.085-.711l-.108-.054a9 9 0 0 0-6.208-.682L3 4.5M3 15V4.5"/></svg>
                 Laporkan
             </button>
         </div>
+        @endif
     </article>
 
     <!-- Moderation History (Compact) -->
     @if($post->moderations->isNotEmpty())
         <section class="rounded-2xl bg-white border border-slate-200/80 p-5">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-3">Riwayat Moderasi</div>
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 mb-3">Riwayat Moderasi</div>
             <div class="space-y-2">
                 @foreach($post->moderations as $mod)
                     <div class="flex flex-wrap items-center justify-between gap-2 text-xs bg-slate-50 rounded-xl px-3.5 py-2.5">
@@ -174,7 +178,7 @@
                                 <span class="text-slate-600"> — {{ $mod->note }}</span>
                             @endif
                         </div>
-                        <span class="text-slate-400">{{ $mod->created_at->format('d M Y') }}</span>
+                        <span class="text-slate-600">{{ $mod->created_at->copy()->setTimezone(\App\Support\CampusTime::ZONE)->format('d M Y') }}</span>
                     </div>
                 @endforeach
             </div>
@@ -187,7 +191,7 @@
 
         <form action="{{ route('posts.comments.store', $post) }}" method="POST" class="mb-6">
             @csrf
-            <textarea name="body" rows="2" required minlength="2" maxlength="1000"
+            <textarea aria-label="Komentar baru" name="body" rows="2" required minlength="2" maxlength="1000"
                       placeholder="Tulis pertanyaan atau komentar..."
                       class="w-full rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 text-sm focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10 transition"></textarea>
             <div class="flex justify-end mt-2">
@@ -208,18 +212,18 @@
                                     {{ $comment->user->roleLabel() }}
                                 </span>
                             @endif
-                            <span class="text-slate-400">{{ $comment->created_at->diffForHumans() }}</span>
+                            <span class="text-slate-600">{{ $comment->created_at->diffForHumans() }}</span>
                         </div>
                         <div class="flex items-center gap-3">
                             <button type="button" @click="openReport('comment', {{ $comment->id }})"
-                                    class="cursor-pointer text-slate-400 hover:text-rose-600 text-xs transition">
+                                    class="cursor-pointer text-slate-600 hover:text-rose-600 text-xs transition">
                                 Laporkan
                             </button>
                             @can('delete', $comment)
                                 <form action="{{ route('comments.destroy', $comment) }}" method="POST">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="cursor-pointer text-slate-400 hover:text-rose-600 text-xs transition">Hapus</button>
+                                    <button type="submit" class="cursor-pointer text-slate-600 hover:text-rose-600 text-xs transition">Hapus</button>
                                 </form>
                             @endcan
                         </div>
@@ -227,45 +231,27 @@
                     <p class="text-sm text-slate-700 whitespace-pre-line break-anywhere">{{ $comment->body }}</p>
                 </div>
             @empty
-                <p class="text-xs text-slate-400 text-center py-4">Belum ada komentar.</p>
+                <p class="text-xs text-slate-600 text-center py-4">Belum ada komentar.</p>
             @endforelse
         </div>
     </section>
 
-    <!-- Sleek Report Modal with Smooth Spring Transition -->
-    <div x-show="reportModal" x-cloak
-         x-transition:enter="transition ease-out duration-200"
-         x-transition:enter-start="opacity-0"
-         x-transition:enter-end="opacity-100"
-         x-transition:leave="transition ease-in duration-150"
-         x-transition:leave-start="opacity-100"
-         x-transition:leave-end="opacity-0"
-         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/40 backdrop-blur-xs"
-         @keydown.escape.window="reportModal = false">
-        <div @click.outside="reportModal = false"
-             x-show="reportModal"
-             x-transition:enter="transition ease-out duration-200"
-             x-transition:enter-start="opacity-0 scale-95 translate-y-2"
-             x-transition:enter-end="opacity-100 scale-100 translate-y-0"
-             x-transition:leave="transition ease-in duration-150"
-             x-transition:leave-start="opacity-100 scale-100 translate-y-0"
-             x-transition:leave-end="opacity-0 scale-95 translate-y-2"
-             class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200">
-            <h3 class="text-base font-bold text-slate-900 mb-1">Laporkan Konten</h3>
+    <dialog x-ref="dialog" aria-labelledby="report-title" class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl border border-slate-200"
+            style="margin:auto;width:min(28rem,calc(100% - 2rem))">
+            <h3 id="report-title" class="text-base font-bold text-slate-900 mb-1">Laporkan Konten</h3>
             <p class="text-xs text-slate-500 mb-4">Laporan akan ditinjau oleh Admin Prodi.</p>
             <form action="{{ route('reports.store') }}" method="POST" class="space-y-4">
                 @csrf
                 <input type="hidden" name="reportable_type" :value="reportType">
                 <input type="hidden" name="reportable_id" :value="reportId">
-                <textarea name="reason" rows="3" required minlength="5" maxlength="255"
+                <textarea x-ref="reason" aria-label="Alasan pelaporan" name="reason" rows="3" required minlength="5" maxlength="255"
                           placeholder="Alasan pelaporan..."
                           class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm focus:border-rose-500 focus:bg-white focus:outline-none"></textarea>
                 <div class="flex justify-end gap-2">
-                    <button type="button" @click="reportModal = false" class="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
+                    <button type="button" @click="$refs.dialog.close()" class="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
                     <button type="submit" class="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700">Kirim Laporan</button>
                 </div>
             </form>
-        </div>
-    </div>
+    </dialog>
 </div>
 @endsection

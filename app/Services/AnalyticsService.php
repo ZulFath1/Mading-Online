@@ -5,23 +5,22 @@ namespace App\Services;
 use App\Enums\PostStatus;
 use App\Enums\ReportStatus;
 use App\Enums\RoleEnum;
+use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Models\Post;
 use App\Models\PostRead;
 use App\Models\Report;
 use App\Models\User;
+use App\Support\CampusTime;
 use Carbon\Carbon;
 
 class AnalyticsService
 {
     public function getDashboardData(?string $from = null, ?string $to = null): array
     {
-        $startDate = $this->safeParseDate($from, now()->subDays(30))->startOfDay();
-        $endDate = $this->safeParseDate($to, now())->endOfDay();
-
-        if ($startDate->greaterThan($endDate)) {
-            [$startDate, $endDate] = [$endDate->copy()->startOfDay(), $startDate->copy()->endOfDay()];
-        }
+        [$localStart, $localEnd] = CampusTime::range($from, $to);
+        $startDate = $localStart->copy()->utc();
+        $endDate = $localEnd->copy()->utc();
 
         // KPI 1 (T2): % Mahasiswa aktif login dalam 30 hari terakhir
         $totalActiveStudents = User::where('role_id', RoleEnum::Mahasiswa->value)
@@ -69,21 +68,23 @@ class AnalyticsService
         // Grafik Tren Postingan 4 Minggu Terakhir
         $weeklyTrend = [];
         for ($i = 3; $i >= 0; $i--) {
-            $wStart = now()->subWeeks($i)->startOfWeek();
-            $wEnd = now()->subWeeks($i)->endOfWeek();
+            $week = Carbon::now(CampusTime::ZONE)->subWeeks($i)->startOfWeek(Carbon::MONDAY);
+            $wStart = $week->copy()->utc();
+            $wEnd = $week->copy()->addWeek()->subSecond()->utc();
             $weeklyTrend[] = [
-                'label' => $wStart->format('d M'),
+                'label' => $week->format('d M'),
                 'posts' => Post::publiclyVisible()->whereBetween('published_at', [$wStart, $wEnd])->count(),
-                'logins' => User::where('role_id', RoleEnum::Mahasiswa->value)
-                    ->whereBetween('last_login_at', [$wStart, $wEnd])
-                    ->count(),
+                'logins' => ActivityLog::where('action', 'auth.login_success')
+                    ->whereBetween('created_at', [$wStart, $wEnd])
+                    ->whereHas('user', fn ($user) => $user->where('role_id', RoleEnum::Mahasiswa->value))
+                    ->distinct()->count('user_id'),
             ];
         }
 
         return [
             'range' => [
-                'from' => $startDate->toDateString(),
-                'to' => $endDate->toDateString(),
+                'from' => $localStart->toDateString(),
+                'to' => $localEnd->toDateString(),
             ],
             'kpi' => [
                 'adoption_rate' => $adoptionRate,
@@ -135,22 +136,20 @@ class AnalyticsService
      */
     public function getExportRows(?string $from = null, ?string $to = null): array
     {
-        $startDate = $this->safeParseDate($from, now()->subDays(30))->startOfDay();
-        $endDate = $this->safeParseDate($to, now())->endOfDay();
-
-        if ($startDate->greaterThan($endDate)) {
-            [$startDate, $endDate] = [$endDate->copy()->startOfDay(), $startDate->copy()->endOfDay()];
-        }
+        [$localStart, $localEnd] = CampusTime::range($from, $to);
+        $startDate = $localStart->copy()->utc();
+        $endDate = $localEnd->copy()->utc();
 
         $posts = Post::query()
             ->with(['user', 'category', 'semester'])
             ->withCount(['likes', 'comments', 'reads'])
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->orderByDesc('created_at')
+            ->publiclyVisible()
+            ->whereBetween('published_at', [$startDate, $endDate])
+            ->orderByDesc('published_at')
             ->get();
 
         $rows = [
-            ['ID', 'Judul', 'Kategori', 'Jenis', 'Status', 'Penulis', 'Semester', 'Tanggal Terbit', 'Views', 'Pembaca Unik', 'Like', 'Komentar'],
+            ['ID', 'Judul', 'Kategori', 'Jenis', 'Status', 'Penulis', 'Semester', 'Tanggal Terbit (WITA)', 'Views', 'Pembaca Unik', 'Like', 'Komentar'],
         ];
 
         foreach ($posts as $post) {
@@ -162,7 +161,7 @@ class AnalyticsService
                 $post->status->label(),
                 $post->user?->name ?? '-',
                 $post->semester?->name ?? '-',
-                $post->published_at?->format('Y-m-d H:i') ?? '-',
+                $post->published_at?->copy()->setTimezone(CampusTime::ZONE)->format('Y-m-d H:i') ?? '-',
                 $post->views_count,
                 $post->reads_count,
                 $post->likes_count,
@@ -171,18 +170,5 @@ class AnalyticsService
         }
 
         return $rows;
-    }
-
-    private function safeParseDate(?string $value, Carbon $fallback): Carbon
-    {
-        if (! $value || trim($value) === '') {
-            return $fallback->copy();
-        }
-
-        try {
-            return Carbon::parse($value);
-        } catch (\Throwable) {
-            return $fallback->copy();
-        }
     }
 }

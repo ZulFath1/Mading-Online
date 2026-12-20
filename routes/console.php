@@ -5,6 +5,7 @@ use App\Models\ActivityLog;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\ArchiveService;
+use App\Support\CampusTime;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -56,5 +57,5 @@ Artisan::command('mading:send-daily-digest', function () {
     $this->info("Daily digest terkirim ke {$sent} pengguna ({$posts->count()} postingan).");
 })->purpose('Mengirim kompilasi ringkasan email harian (daily digest) pukul 07.00 bagi pengguna aktif.');
 
-Schedule::command('mading:daily-maintenance')->dailyAt('00:05');
-Schedule::command('mading:send-daily-digest')->dailyAt('07:00');
+Schedule::command('mading:daily-maintenance')->timezone(CampusTime::ZONE)->dailyAt('00:05');
+Schedule::command('mading:send-daily-digest')->timezone(CampusTime::ZONE)->dailyAt('07:00');

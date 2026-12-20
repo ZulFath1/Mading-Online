@@ -60,17 +60,17 @@ class BugfixRegressionTest extends TestCase
 
         $this->admin = User::factory()->admin()->create([
             'email' => 'admin.bug@ulm.ac.id',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make($this->testPassword),
         ]);
 
         $this->dosen = User::factory()->dosen()->create([
             'email' => 'dosen.bug@ulm.ac.id',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make($this->testPassword),
         ]);
 
         $this->mahasiswa = User::factory()->create([
             'email' => 'mhs.bug@mhs.ulm.ac.id',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make($this->testPassword),
         ]);
     }
 

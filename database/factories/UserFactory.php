@@ -25,7 +25,7 @@ class UserFactory extends Factory
             'name' => fake()->name(),
             'email' => strtolower(Str::slug(fake()->unique()->userName(), '.')).'@mhs.ulm.ac.id',
             'email_verified_at' => now(),
-            'password' => static::$password ??= Hash::make('password123'),
+            'password' => static::$password ??= Hash::make(Str::random(32)),
             'is_active' => true,
             'email_digest' => true,
             'last_login_at' => now()->subDays(fake()->numberBetween(0, 14)),

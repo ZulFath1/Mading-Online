@@ -59,7 +59,9 @@ class PasswordResetController extends Controller
             ActivityLog::record('auth.password_reset_requested', $user);
         }
 
-        return back()->with('status', 'Jika email kampus terdaftar dan aktif, tautan reset kata sandi telah dikirimkan.');
+        return back()->with('status', config('mail.default') === 'log'
+            ? 'Mode demo. Permintaan diproses secara lokal tanpa pengiriman email.'
+            : 'Jika akun aktif dan terdaftar, silakan periksa email kampus Anda.');
     }
 
     public function resetForm(Request $request, string $token): View
