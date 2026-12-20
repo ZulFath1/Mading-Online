@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Post;
+use App\Support\CampusTime;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -47,12 +48,12 @@ class SearchService
             $query->whereHas('category', fn ($q) => $q->where('slug', $categorySlug));
         }
 
-        if ($dateFrom && strtotime($dateFrom) !== false) {
-            $query->whereDate('published_at', '>=', date('Y-m-d', strtotime($dateFrom)));
+        if ($start = CampusTime::day($dateFrom)) {
+            $query->where('published_at', '>=', $start->utc());
         }
 
-        if ($dateTo && strtotime($dateTo) !== false) {
-            $query->whereDate('published_at', '<=', date('Y-m-d', strtotime($dateTo)));
+        if ($end = CampusTime::day($dateTo)) {
+            $query->where('published_at', '<', $end->addDay()->utc());
         }
 
         return $query->paginate($perPage)->withQueryString();

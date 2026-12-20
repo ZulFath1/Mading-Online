@@ -14,6 +14,17 @@ class StorePostRequest extends FormRequest
         return $this->user() !== null;
     }
 
+    public function postData(): array
+    {
+        $data = $this->validated();
+        if (! empty($data['expired_at'])) {
+            $data['expired_at'] = \Carbon\Carbon::parse($data['expired_at'], \App\Support\CampusTime::ZONE)
+                ->utc()->toDateTimeString();
+        }
+
+        return $data;
+    }
+
     public function rules(): array
     {
         return [
@@ -24,7 +35,14 @@ class StorePostRequest extends FormRequest
             'tags' => ['nullable', 'string', 'max:255'],
             'is_important' => ['nullable', 'boolean'],
             'is_pinned' => ['nullable', 'boolean'],
-            'expired_at' => ['nullable', 'date', 'after:now'],
+            'expired_at' => [
+                'exclude_unless:is_pinned,1', 'bail', 'nullable', 'date_format:Y-m-d\TH:i',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (\Carbon\Carbon::parse($value, \App\Support\CampusTime::ZONE)->isPast()) {
+                        $fail('Batas sematan harus setelah waktu sekarang (WITA).');
+                    }
+                },
+            ],
             'submit_action' => ['nullable', Rule::in(['publish', 'submit', 'draft'])],
             'attachments' => ['nullable', 'array', 'max:5'],
             'attachments.*' => [

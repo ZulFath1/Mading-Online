@@ -56,17 +56,17 @@ class StressSpamAndUiResilienceTest extends TestCase
 
         $this->admin = User::factory()->admin()->create([
             'email' => 'admin.stress@ulm.ac.id',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make($this->testPassword),
         ]);
 
         $this->dosen = User::factory()->dosen()->create([
             'email' => 'dosen.stress@ulm.ac.id',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make($this->testPassword),
         ]);
 
         $this->mahasiswa = User::factory()->create([
             'email' => 'mhs.stress@mhs.ulm.ac.id',
-            'password' => Hash::make('password123'),
+            'password' => Hash::make($this->testPassword),
         ]);
     }
 

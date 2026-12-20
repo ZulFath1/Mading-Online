@@ -7,7 +7,7 @@
     <div class="flex items-center justify-between">
         <div>
             <h1 class="text-xl font-bold tracking-tight text-slate-900">Laporan Konten</h1>
-            <p class="text-xs text-slate-400 mt-0.5">Tinjau postingan atau komentar yang dilaporkan pengguna.</p>
+            <p class="text-xs text-slate-600 mt-0.5">Tinjau postingan atau komentar yang dilaporkan pengguna.</p>
         </div>
         <a href="{{ route('admin.dashboard') }}" class="text-xs font-semibold text-slate-500 hover:text-slate-900 transition">← Dashboard</a>
     </div>
@@ -22,7 +22,7 @@
                             {{ $target instanceof \App\Models\Comment ? 'Komentar' : 'Postingan' }}
                         </span>
                         <span class="font-semibold text-slate-900">{{ $report->reporter?->name }}</span>
-                        <span class="text-slate-400">• {{ $report->created_at->diffForHumans() }}</span>
+                        <span class="text-slate-600">• {{ $report->created_at->diffForHumans() }}</span>
                     </div>
                     <span class="rounded-full px-2.5 py-0.5 font-semibold {{ $report->status === \App\Enums\ReportStatus::Open ? 'bg-amber-50 text-amber-700' : 'bg-slate-100 text-slate-600' }}">
                         {{ $report->status->label() }}
@@ -42,9 +42,9 @@
                             </span>
                         </div>
                         <p class="text-slate-600 line-clamp-2 break-anywhere">
-                            {{ \Illuminate\Support\Str::limit(strip_tags($target->body), 180) }}
+                            {{ \App\Support\HtmlSanitizer::excerpt($target->body, 180) }}
                         </p>
-                        <div class="text-[11px] text-slate-400">
+                        <div class="text-[11px] text-slate-600">
                             Penulis: {{ $target->user?->name ?? 'Pengguna' }} •
                             <a href="{{ route('posts.show', $target) }}" target="_blank" class="text-blue-600 hover:underline font-medium">Buka postingan →</a>
                         </div>
@@ -57,7 +57,7 @@
                         </div>
                         <p class="text-slate-700 whitespace-pre-line break-anywhere">{{ $target->body }}</p>
                         @if($target->post)
-                            <div class="text-[11px] text-slate-400">
+                            <div class="text-[11px] text-slate-600">
                                 Pada postingan:
                                 <a href="{{ route('posts.show', $target->post) }}#comments" target="_blank" class="text-blue-600 hover:underline font-medium">
                                     {{ $target->post->title }} →
@@ -65,7 +65,7 @@
                             </div>
                         @endif
                     @else
-                        <span class="text-slate-400 italic">Konten yang dilaporkan sudah dihapus.</span>
+                        <span class="text-slate-600 italic">Konten yang dilaporkan sudah dihapus.</span>
                     @endif
                 </div>
 
@@ -89,7 +89,7 @@
                 @endif
             </div>
         @empty
-            <div class="rounded-2xl bg-white border border-slate-200/80 p-12 text-center text-sm text-slate-400">
+            <div class="rounded-2xl bg-white border border-slate-200/80 p-12 text-center text-sm text-slate-600">
                 Tidak ada laporan konten.
             </div>
         @endforelse

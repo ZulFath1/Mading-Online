@@ -1,75 +1,118 @@
-# Aplikasi Mading Online — Program Studi Teknologi Informasi FT ULM
+<h1 align="center">Mading Online</h1>
 
-Proyek Akhir (UAS) Mata Kuliah **Manajemen Proyek Teknologi Informasi (MPTI)** — **Kelompok 3**  
-Program Studi S1 Teknologi Informasi, Fakultas Teknik, Universitas Lambung Mangkurat (Desember 2026).
+<p align="center">
+  Papan pengumuman dan galeri karya mahasiswa<br>
+  Program Studi Teknologi Informasi · Universitas Lambung Mangkurat
+</p>
 
-**Versi Rilis**: `v1.1.0-uas` | **Stack**: Laravel 13 (`v13.46.0`), PHP 8.5+, Blade, Tailwind CSS v4, Alpine.js, Chart.js, SQLite / MySQL 8 | **Pengujian**: 37/37 Automated Tests Lulus (306 Assertions) | **Code Style**: PSR-12 (Laravel Pint Passed)
+<p align="center">
+  <a href="#mulai-cepat">Mulai cepat</a> ·
+  <a href="#akun-demo">Akun demo</a> ·
+  <a href="#terbitkan-karya-pertama">Terbitkan karya pertama</a> ·
+  <a href="#pengembangan">Pengembangan</a> ·
+  <a href="#dokumentasi">Dokumentasi</a>
+</p>
 
----
+<p align="center">
+  <img src="docs/images/antrean-moderasi.jpg" width="76%" alt="Antrean moderasi di desktop. Dosen dapat meninjau isi karya, menulis catatan, dan memilih keputusan.">
+  <img src="docs/images/beranda-ponsel.jpg" width="22%" alt="Beranda di ponsel dengan pengumuman magang yang disematkan dan menu Cari serta Arsip.">
+</p>
 
-## Anggota Kelompok 3
-| No | Nama | NIM | Peran |
-| :-: | :--- | :--- | :--- |
-| 1 | Muhammad Azma Al Faqih | 2410817110008 | Project Manager & Business Analyst |
-| 2 | Muhammad Dzul Fathi Ahyan | 2410817210011 | Lead Backend Engineer |
-| 3 | Sebastian Abe Santoso | 2410817210002 | Frontend Engineer & UI/UX |
-| 4 | Muhammad Nafis Putra | 2410817210021 | QA Engineer & Security Tester |
-| 5 | Nazwa Amanda | 2410817320015 | DevOps & Technical Writer |
+Mahasiswa dapat mencari lowongan magang, memeriksa jadwal ujian, dan menelusuri arsip per semester. Dosen dan admin dapat langsung menerbitkan informasi resmi. Saat mahasiswa mengajukan karya, moderator meninjaunya dan penulis menerima notifikasi hasilnya.
 
----
+## Mulai cepat
 
-## Fitur Utama (6 Modul MVP — 11 FR & 21 Use Case)
-1. **Autentikasi, Reset Sandi & RBAC (`B2` — `FR-01`, `FR-02`)**:
-   - Login khusus domain kampus (`@ulm.ac.id` & `@mhs.ulm.ac.id` — `RB-01`), Adapter SSO dengan *fallback* login lokal (`CR-02`), reset kata sandi (`UC-02`), halaman **Profil & Preferensi `email_digest`**, serta **Kebijakan Privasi UU PDP (`NFR-04`)**.
-   - Manajemen 3 peran (**Admin Prodi**, **Dosen Moderator**, **Mahasiswa**) dan proteksi akun nonaktif.
-2. **Posting, Lampiran Aman & Arsip Otomatis (`B3` — `FR-03`, `FR-04`, `FR-08`)**:
-   - Pengumuman dosen/admin langsung terbit (`RB-03`), pengajuan karya mahasiswa melalui moderasi (`RB-02`), sematan maks. 3 postingan (`RB-08`), pratinjau gambar *lazy-load*, hapus lampiran saat edit, serta penjadwal harian `mading:daily-maintenance` (`00:05`) dan `mading:send-daily-digest` (`07:00`).
-3. **Kategori, Tag & Instant Live Search (`B4` — `FR-05`, `FR-06`)**:
-   - 6 kategori resmi, maks. 5 tag chip interaktif (`RB-05`), *sliding pill* filter kategori/tab tanpa *full-page reload*, dan **Instant Live Search Autocomplete (`Ctrl+K`)** mulai dari 1 karakter.
-4. **Moderasi & Laporan Konten (`B5` — `FR-07`)**:
-   - Antrean **Master-Detail** dengan *row-level locking* (`SELECT ... FOR UPDATE`), alasan wajib ≥ 10 karakter untuk tolak/revisi (`RB-04`), pelaporan postingan maupun komentar, serta *auto-hide* saat mencapai 3 laporan unik (`RB-10`).
-5. **Interaksi & Notifikasi (`B6` — `FR-09`, `FR-10`)**:
-   - Toggle suka (`RB-07`), diskusi komentar, notifikasi in-app, serta email pengumuman penting melalui *Mail Adapter* lokal.
-6. **Dashboard Analitik & Ekspor CSV (`B7` — `FR-11`)**:
-   - 4 KPI SMART (Adopsi `T2`, Postingan/Minggu `T4`, Median Waktu Baca `T3`, Antrean & Laporan), grafik interaktif Chart.js, dan ekspor CSV aman (anti *CSV Formula Injection*).
+Gunakan **PHP 8.x (minimal 8.4.1)**, **Composer 2**, dan **SQLite** dengan ekstensi `pdo_sqlite`. Aset di [`public/build`](public/build) sudah siap dipakai. Node.js hanya diperlukan untuk membangun ulang aset atau menjalankan pengujian antarmuka.
 
----
+Untuk instalasi baru, buka terminal di folder yang berisi `artisan`.
 
-## Keamanan & Pengujian (OWASP Top 10 & UU PDP)
-- **Kontrol Keamanan**: OWASP Security Headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`), *bucket* rate-limiter terpisah (`login`, `posts`, `likes`, `comments`, `reports`, `search`, `reset`), sanitasi HTML anti-Nested XSS (`HtmlSanitizer`), verifikasi *magic-byte* unggahan anti-MIME spoofing, proteksi IDOR & Mass Assignment, *signed URL* lampiran privat, proteksi *Open Redirect*, dan penyembunyian `nim_nip` sesuai UU PDP.
-- **37 Automated Tests (306 Assertions)**:
-  - `tests/Feature/MadingOnlineTest.php`: 16 skenario fungsional & integrasi (`TC-01`–`TC-16`).
-  - `tests/Feature/StressSpamAndUiResilienceTest.php`: 9 skenario uji stres, spam (`HTTP 429`), fuzzing tanggal, & anti-overflow UI.
-  - `tests/Feature/SecurityAndDataLeakageTest.php`: 10 skenario uji serangan OWASP (SQLi, IDOR, XSS, CSV Injection, MIME Spoofing, Session Fixation, Open Redirect) & kebocoran data UU PDP.
-
----
-
-## Cara Menjalankan di Lokal
-```powershell
+```sh
 composer install
-npm install
-Copy-Item .env.example .env
-php artisan key:generate
-php artisan migrate:fresh --seed
-npm run build
-php artisan serve
-```
-Akses aplikasi di **http://127.0.0.1:8000**.
-
-## Akun Uji Dummy (Tanpa Data Pribadi Asli)
-Kata sandi semua akun uji: `password123` *(tersedia juga tombol **Isi Cepat Akun Demo 1-Klik** di halaman Login)*:
-- **Admin Prodi**: `admin.prodi@ulm.ac.id`
-- **Dosen Moderator**: `dosen1@ulm.ac.id`
-- **Mahasiswa**: `mhs01@mhs.ulm.ac.id`
-- **Akun Nonaktif (Uji `TC-01`)**: `nonaktif@mhs.ulm.ac.id`
-
-## Menjalankan Pengujian & Standar Kode
-```powershell
-php artisan test --testdox
-php vendor/laravel/pint/builds/pint --preset=laravel --test
+composer check-platform-reqs
+php tools/init-demo.php
 ```
 
-## Dokumentasi Tambahan
-- [Panduan Pengguna (3 Peran)](docs/PANDUAN_PENGGUNA.md)
-- [Dokumentasi Teknis, Arsitektur & Backup/Rollback](docs/DOKUMENTASI_TEKNIS.md)
-- [Instrumen UAT (8 Partisipan), Kuesioner SUS & Lembar Handover](docs/FORM_UAT_DAN_HANDOVER.md)
+[Skrip inisialisasi](tools/init-demo.php) mempertahankan kunci aplikasi yang sudah terisi. Sebelum melanjutkan, pastikan `.env` menunjuk ke database uji kosong. Jalankan `db:seed` sekali untuk mengisi data contoh.
+
+```sh
+php artisan migrate
+php artisan db:seed
+php artisan serve --host=127.0.0.1
+```
+
+Buka [127.0.0.1:8000](http://127.0.0.1:8000). Jika demo sudah terpasang dan data uji sudah tersedia, cukup jalankan `php artisan serve --host=127.0.0.1`.
+
+> **Status prototipe.** Demo menggunakan data fiktif. SSO kampus belum aktif dan email hanya tercatat di log lokal dengan konfigurasi bawaan. Uji penerimaan pengguna (UAT) masih menunggu pelaksanaan.
+
+## Akun demo
+
+Tombol peran di halaman masuk hanya mengisi email. Gunakan sandi demo yang ditetapkan oleh [seeder](database/seeders/DatabaseSeeder.php).
+
+| Peran | Email demo | Coba setelah masuk |
+| --- | --- | --- |
+| Mahasiswa | `mhs01@mhs.ulm.ac.id` | Cari `magang` atau buka arsip **Genap 2025/2026**. |
+| Dosen | `dosen1@ulm.ac.id` | Tinjau karya di menu **Moderasi**. |
+| Admin prodi | `admin.prodi@ulm.ac.id` | Buka **Dashboard** dan ekspor publikasi ke CSV. |
+
+<details>
+<summary>Sandi demo lokal dan akun nonaktif</summary>
+
+Sandi untuk akun uji di atas adalah `password123`. Gunakan hanya pada database demo terisolasi.
+
+Akun `nonaktif@mhs.ulm.ac.id` sengaja dinonaktifkan untuk menguji penolakan akses (TC-01).
+
+</details>
+
+## Terbitkan karya pertama
+
+Gunakan dua profil peramban agar sesi mahasiswa dan dosen tetap terpisah.
+
+1. **Mahasiswa** — Pilih **Ajukan**. Beri judul *Peta titik banjir Banjarmasin*, pilih kategori **Karya Mahasiswa** dan jenis **Karya**, lalu tulis deskripsi minimal 10 karakter. Pilih **Ajukan Moderasi** dan periksa status **Menunggu Moderasi**.
+2. **Dosen** — Buka **Moderasi**, pilih judul yang sama, lalu klik **Setujui & Terbitkan**.
+3. **Mahasiswa** — Buka notifikasi **Postingan Anda Disetujui**. Cari `titik banjir` di beranda untuk memastikan karya bisa ditemukan.
+
+Untuk mencoba alur revisi, pilih **Minta Revisi** pada pengajuan lain dan tulis alasan minimal 10 karakter. Karya kembali ke **Draf** agar penulis bisa memperbaiki dan mengajukannya lagi.
+
+## Pengembangan
+
+[Laravel 13](composer.json) menangani autentikasi, moderasi, dan akses data. Antarmuka menggunakan [Blade](resources/views), Tailwind CSS, dan Alpine.js. Dasbor admin menggunakan Chart.js. Tanggal publikasi dan filter laporan mengikuti WITA, sementara basis data menyimpan waktu dalam UTC.
+
+| Tujuan | Perintah |
+| --- | --- |
+| Uji aplikasi dengan PHPUnit | `php artisan test --testdox` |
+| Uji logika antarmuka dengan Node.js | `node --test tests/ui/demo.test.mjs` |
+| Lihat jadwal pemeliharaan dan ringkasan email | `php artisan schedule:list` |
+| Jalankan penjadwal di terminal terpisah | `php artisan schedule:work` |
+
+<details>
+<summary>Membangun ulang aset tampilan</summary>
+
+Gunakan Node.js 22.12 atau lebih baru, atau 20.x mulai 20.19, sesuai [persyaratan Vite](package-lock.json). Saat mengubah CSS atau JavaScript, jalankan kedua perintah ini di terminal terpisah dari server Laravel.
+
+```sh
+npm ci
+npm run dev
+```
+
+Setelah selesai, hentikan server Vite dan jalankan `npm run build`. Pastikan `public/build/manifest.json` menunjuk ke berkas hasil build yang tersedia.
+
+</details>
+
+## Dokumentasi
+
+- [Panduan pengguna](docs/PANDUAN_PENGGUNA.md) — pencarian, lampiran, moderasi, dan ekspor CSV.
+- [Dokumentasi teknis](docs/DOKUMENTASI_TEKNIS.md) — arsitektur, konfigurasi, pencadangan, dan pemulihan.
+- [Catatan revisi](docs/CATATAN_REVISI.md) — perubahan, cakupan pengujian, dan langkah uji ulang.
+- [Formulir UAT dan serah terima](docs/FORM_UAT_DAN_HANDOVER.md) — skenario validasi pengguna dan daftar periksa penerimaan.
+
+## Tim
+
+Proyek UAS Manajemen Proyek Teknologi Informasi · Kelompok 3 · Fakultas Teknik ULM · 2026
+
+| Anggota | Tanggung jawab |
+| --- | --- |
+| Muhammad Azma Al Faqih | Manajemen proyek dan analisis bisnis |
+| Muhammad Dzul Fathi Ahyan | Backend |
+| Sebastian Abe Santoso | Frontend dan UI/UX |
+| Muhammad Nafis Putra | Pengujian dan keamanan |
+| Nazwa Amanda | Rilis dan dokumentasi |

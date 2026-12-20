@@ -44,7 +44,7 @@ class ExportController extends Controller
 
                     return $cell;
                 }, $row);
-                fputcsv($handle, $safeRow);
+                fputcsv($handle, $safeRow, escape: '');
             }
             fclose($handle);
         }, $filename, [

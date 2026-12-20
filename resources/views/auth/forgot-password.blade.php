@@ -10,7 +10,7 @@
         </a>
 
         <h1 class="text-xl font-bold tracking-tight text-slate-900">Lupa Kata Sandi</h1>
-        <p class="text-xs text-slate-500 mt-1 mb-6">Masukkan email kampus Anda untuk menerima tautan pengaturan ulang sandi.</p>
+        <p class="text-xs text-slate-500 mt-1 mb-6">{{ config('mail.default') === 'log' ? 'Mode demo lokal. Email tidak dikirim ke kotak masuk.' : 'Masukkan email kampus Anda untuk menerima tautan pengaturan ulang sandi.' }}</p>
 
         <form action="{{ route('password.email') }}" method="POST" class="space-y-4">
             @csrf

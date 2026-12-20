@@ -13,6 +13,29 @@ class HtmlSanitizer
         'h2', 'h3', 'h4', 'blockquote', 'code', 'pre', 'a',
     ];
 
+    /** Plain text only. Render the result with escaped Blade output. */
+    public static function excerpt(string $html, int $limit): string
+    {
+        $spaced = preg_replace('~<(?:br\s*/?|/(?:p|li|h[2-4]|blockquote|pre))>~i', ' ', $html);
+        $text = html_entity_decode(strip_tags($spaced ?? $html), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        return \Illuminate\Support\Str::limit(trim(preg_replace('/\s+/u', ' ', $text) ?? $text), $limit);
+    }
+
+    public static function forEditor(string $html): string
+    {
+        // Undo only the plain-text wrapper our own clean() method produced.
+        // Rich posts keep their HTML, including links and emphasis.
+        if (preg_match('~^<p>((?:[^<]|<br\s*/?>)*)</p>$~iD', $html, $match)) {
+            $text = html_entity_decode(strip_tags($match[1]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            if (mb_strlen($text) >= 10 && self::clean($text) === $html) {
+                return $text;
+            }
+        }
+
+        return $html;
+    }
+
     public static function clean(string $html): string
     {
         $trimmed = trim($html);
@@ -82,7 +105,8 @@ class HtmlSanitizer
                     $name = strtolower($attr->name);
                     if ($tag === 'a' && $name === 'href') {
                         $val = trim($attr->value);
-                        if (! preg_match('#^(https?://|mailto:|/)#i', $val)) {
+                        if (! preg_match('#^(https?://|mailto:|/(?!/))#i', $val)
+                            || str_contains($val, '\\') || preg_match('/[\x00-\x1F\x7F]/', $val)) {
                             $attrsToRemove[] = $attr->name;
                         }
                     } else {

@@ -4,13 +4,14 @@
 ---
 
 ## A. Instrumen User Acceptance Test (UAT) — 8 Partisipan
-Target: **5 Mahasiswa**, **2 Dosen/Moderator**, **1 Admin Prodi**.
-Kriteria Lulus: **Tingkat keberhasilan tugas ≥ 90%**, **Waktu terbit pengumuman ≤ 3 menit**, **Skor SUS ≥ 70**, **Kepuasan ≥ 4,0 / 5,0**.
+**Status awal** — Belum dilaksanakan. Formulir ini disiapkan untuk 5 mahasiswa, 2 dosen dan 1 admin. Gunakan satu salinan per peserta. Catat kode anonim, peran, tanggal, perangkat, versi aplikasi, tugas yang dikerjakan, bantuan dan tindak lanjut.
+
+Ambang awal kelompok adalah 90% percobaan tugas berhasil, penerbitan paling lama tiga menit dan SUS minimal 70. T1 menggunakan ambang 95% kasus UAT dan nol bug kritis. SC-5 memerlukan survei kepuasan terpisah dengan minimal 30 responden, nilai minimal 4 dari 5 dan persetujuan serah terima. Catat ukuran dan penyebut masing-masing.
 
 ### Checklist 5 Skenario Tugas UAT
 | Kode | Peran Uji | Skenario Tugas | Target | Hasil (Lulus/Gagal) | Waktu (dtk) | Catatan Masukan |
 | :-: | :--- | :--- | :--- | :---: | :---: | :--- |
-| **UAT-01** | Mahasiswa | Masuk dengan akun kampus, lalu cari informasi **magang** menggunakan pencarian & filter kategori | ≤ 3 klik, hasil relevan | `[ ]` | `[ ]` | `[ ]` |
+| **UAT-01** | Mahasiswa | Masuk dengan akun demo, lalu cari informasi **magang** menggunakan pencarian & filter kategori | ≤ 3 klik, hasil relevan | `[ ]` | `[ ]` | `[ ]` |
 | **UAT-02** | Mahasiswa | Buka halaman **Arsip Semester** dan tampilkan pengumuman Semester Genap 2025/2026 | Terbuka tanpa error | `[ ]` | `[ ]` | `[ ]` |
 | **UAT-03** | Mahasiswa | Ajukan 1 postingan karya lengkap dengan kategori, tag, dan lampiran gambar ≤ 2 MB | Status `Menunggu Moderasi` | `[ ]` | `[ ]` | `[ ]` |
 | **UAT-04** | Dosen | Buka **Antrean Moderasi**, uji tolak tanpa alasan (harus ditolak validasi), lalu setujui postingan | Status berubah `Terbit` & log tercatat | `[ ]` | `[ ]` | `[ ]` |
@@ -38,11 +39,11 @@ Kriteria Lulus: **Tingkat keberhasilan tugas ≥ 90%**, **Waktu terbit pengumuma
 
 | Item Paket Handover | Lokasi / Artefak | Status |
 | :--- | :--- | :---: |
-| Source Code & Git History (tanpa credential) | Folder `mading-online/` (tag `v1.0.0-uas`) | `[✓] Siap` |
-| Dokumentasi Teknis & Konfigurasi `.env.example` | `mading-online/docs/DOKUMENTASI_TEKNIS.md` | `[✓] Siap` |
-| Panduan Pengguna (3 Peran) | `mading-online/docs/PANDUAN_PENGGUNA.md` | `[✓] Siap` |
-| Hasil Pengujian Otomatis (14/14 Test Lulus) | `mading-online/tests/Feature/MadingOnlineTest.php` | `[✓] Lulus` |
-| Daftar Isu Tersisa / Backlog Fase 2 | Integrasi SSO/SMTP UPT TIK (`G-01`/`G-03`), PWA Push (`G-02`), Kalender (`CR-01`), Audit NVDA (`G-05`) | `[✓] Terdokumentasi` |
+| Sumber dan versi | Catat commit yang diuji dan isi paket | Menunggu pemeriksaan |
+| Konfigurasi | .env.example dan petunjuk instalasi | Menunggu pemeriksaan |
+| Dokumentasi | Panduan pengguna dan dokumentasi teknis | Menunggu pemeriksaan |
+| Pengujian | Lampirkan hasil aktual dari versi yang diserahkan | Belum diverifikasi |
+| Sisa pekerjaan | Catatan revisi, pemilik isu, tenggat dan status | Menunggu keputusan |
 
-**Diserahkan oleh (Ketua Kelompok 3):** _______________________  **Tanggal:** ____ Desember 2026  
+**Diserahkan oleh (Ketua Kelompok 3):** _______________________  **Tanggal:** ____ Desember 2026
 **Diterima / Dinilai oleh (Dosen Pengampu / Stakeholder):** _______________________  **Tanggal:** ____ Desember 2026

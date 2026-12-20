@@ -21,9 +21,9 @@
 
         <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 pt-1">
             <span>Rentang:</span>
-            <input type="date" name="dari" value="{{ $filters['dari'] }}" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs">
+            <input type="date" name="dari" aria-label="Tanggal terbit awal (WITA)" value="{{ $filters['dari'] }}" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs">
             <span>–</span>
-            <input type="date" name="sampai" value="{{ $filters['sampai'] }}" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs">
+            <input type="date" name="sampai" aria-label="Tanggal terbit akhir (WITA)" value="{{ $filters['sampai'] }}" class="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs">
             <span class="ml-auto font-medium text-slate-400">{{ $posts->total() }} hasil</span>
         </div>
     </form>

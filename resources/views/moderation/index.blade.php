@@ -7,22 +7,22 @@
     <div class="flex items-center justify-between">
         <div>
             <h1 class="text-xl font-bold tracking-tight text-slate-900">Antrean Moderasi</h1>
-            <p class="text-xs text-slate-400 mt-0.5">{{ $queue->count() }} menunggu peninjauan</p>
+            <p class="text-xs text-slate-600 mt-0.5">{{ $queue->count() }} menunggu peninjauan</p>
         </div>
     </div>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Master List -->
-        <aside class="lg:col-span-4 space-y-2.5">
+        <aside id="antrean" tabindex="-1" style="scroll-margin-top:5rem" class="lg:col-span-4 space-y-2.5">
             @forelse($queue as $item)
-                <a href="{{ route('moderation.index', ['selected' => $item->id]) }}"
+                <a href="{{ route('moderation.index', ['selected' => $item->id]) }}#tinjau"
                    class="block rounded-2xl border p-4 transition-all {{ $selectedPost && $selectedPost->id === $item->id ? 'border-slate-900 bg-white shadow-md shadow-slate-900/5 ring-1 ring-slate-900' : 'border-slate-200/80 bg-white hover:border-slate-300' }}">
                     <div class="flex items-center justify-between text-[11px] mb-1.5">
                         <span class="inline-flex items-center gap-1.5 font-semibold text-amber-700">
                             <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
                             Menunggu
                         </span>
-                        <span class="text-slate-400">{{ $item->created_at->diffForHumans() }}</span>
+                        <span class="text-slate-600">{{ $item->created_at->diffForHumans() }}</span>
                     </div>
                     <div class="text-sm font-bold text-slate-900 line-clamp-2 break-anywhere">{{ $item->title }}</div>
                     <div class="text-xs text-slate-500 mt-1.5 truncate">{{ $item->user?->name }} • {{ $item->category?->name }}</div>
@@ -35,7 +35,8 @@
         </aside>
 
         <!-- Detail Review Pane -->
-        <section class="lg:col-span-8">
+        <section id="tinjau" tabindex="-1" style="scroll-margin-top:5rem" class="lg:col-span-8">
+            <a class="lg:hidden text-sm font-semibold text-blue-700" href="#antrean">Kembali ke antrean</a>
             @if($selectedPost)
                 <div class="rounded-3xl bg-white border border-slate-200/80 p-6 sm:p-8 shadow-sm shadow-slate-900/[0.02] space-y-6">
                     <div class="pb-5 border-b border-slate-100">
@@ -48,8 +49,8 @@
                             <span class="rounded-full bg-emerald-50 text-emerald-700 px-2.5 py-1 font-medium">Lampiran {{ $selectedPost->attachments->count() }}/5</span>
                         </div>
                         <h2 class="text-xl font-bold tracking-tight text-slate-900 break-anywhere">{{ $selectedPost->title }}</h2>
-                        <div class="text-xs text-slate-400 mt-1.5">
-                            {{ $selectedPost->user?->name }} • {{ $selectedPost->created_at->format('d M Y, H:i') }}
+                        <div class="text-xs text-slate-600 mt-1.5">
+                            {{ $selectedPost->user?->name }} • {{ $selectedPost->created_at->copy()->setTimezone(\App\Support\CampusTime::ZONE)->format('d M Y, H:i') }} WITA
                         </div>
                     </div>
 
@@ -62,7 +63,7 @@
                             @foreach($selectedPost->attachments as $att)
                                 <a href="{{ $att->signedUrl() }}" class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 hover:border-blue-400 hover:text-blue-600 transition">
                                     <span>{{ $att->original_name }}</span>
-                                    <span class="text-slate-400">{{ $att->formattedSize() }}</span>
+                                    <span class="text-slate-600">{{ $att->formattedSize() }}</span>
                                 </a>
                             @endforeach
                         </div>
@@ -77,7 +78,7 @@
                             <div class="flex items-center justify-between mb-1.5">
                                 <label for="note" class="text-xs font-semibold text-slate-700">Catatan Moderator</label>
                                 <span class="text-[11px] font-medium tabular-nums"
-                                      :class="note.trim().length >= 10 ? 'text-emerald-600' : 'text-slate-400'"
+                                      :class="note.trim().length >= 10 ? 'text-emerald-600' : 'text-slate-600'"
                                       x-text="note.trim().length >= 10 ? 'Siap untuk Tolak/Revisi (' + note.trim().length + ')' : note.trim().length + '/10 karakter (wajib jika tolak/revisi)'"></span>
                             </div>
                             <textarea id="note" name="note" rows="3" x-model="note"
@@ -102,7 +103,7 @@
                     </form>
                 </div>
             @else
-                <div class="rounded-3xl bg-white border border-slate-200/80 p-12 text-center text-sm text-slate-400">
+                <div class="rounded-3xl bg-white border border-slate-200/80 p-12 text-center text-sm text-slate-600">
                     Pilih pengajuan di sebelah kiri untuk meninjau.
                 </div>
             @endif

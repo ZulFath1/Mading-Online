@@ -154,9 +154,7 @@ class PostService
 
             $this->syncTags($post, $tagNames);
             if (! empty($files)) {
-                $existingCount = $post->attachments()->count();
-                $remainingSlots = max(0, 5 - $existingCount);
-                $this->storeAttachments($post, array_slice($files, 0, $remainingSlots));
+                $this->storeAttachments($post, $files);
             }
 
             ActivityLog::record('post.updated', $user, $post, ['status' => $newStatus->value]);
@@ -199,6 +197,13 @@ class PostService
      */
     private function storeAttachments(Post $post, array $files): void
     {
+        // The update above already holds the post row until this transaction ends.
+        if ($files !== [] && $post->attachments()->count() + count($files) > 5) {
+            throw ValidationException::withMessages([
+                'attachments' => 'Maksimal 5 lampiran termasuk berkas lama. Perubahan belum disimpan.',
+            ]);
+        }
+
         foreach ($files as $file) {
             if (! $file instanceof UploadedFile) {
                 continue;

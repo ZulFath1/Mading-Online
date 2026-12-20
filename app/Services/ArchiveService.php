@@ -31,7 +31,7 @@ class ArchiveService
         $archivedSemesters = 0;
 
         $endedSemesters = Semester::where('is_archived', false)
-            ->whereDate('end_date', '<', today())
+            ->whereDate('end_date', '<', today(\App\Support\CampusTime::ZONE))
             ->get();
 
         foreach ($endedSemesters as $semester) {

@@ -111,7 +111,7 @@ class PostController extends Controller
     {
         $post = $this->postService->submitPost(
             $request->user(),
-            $request->validated(),
+            $request->postData(),
             $request->file('attachments', []),
             $request->parsedTags()
         );
@@ -176,7 +176,7 @@ class PostController extends Controller
         $updated = $this->postService->updatePost(
             $request->user(),
             $post,
-            $request->validated(),
+            $request->postData(),
             $request->file('attachments', []),
             $request->parsedTags()
         );

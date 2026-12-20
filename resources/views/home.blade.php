@@ -8,6 +8,9 @@
          activeCategory: @js($selectedCategory?->slug ?? ''),
          activeTab: @js($tab),
          loading: false,
+         feedError: false,
+         requestId: 0,
+         feedController: null,
          catIndicator: { top: 0, height: 0, ready: false },
          tabIndicator: { left: 0, width: 0, ready: false },
 
@@ -80,20 +83,32 @@
                  window.history.pushState({}, '', url);
              }
 
+             const id = ++this.requestId;
+             this.feedController?.abort();
+             const controller = new AbortController();
+             this.feedController = controller;
              this.loading = true;
+             this.feedError = false;
              try {
                  const res = await fetch(url, {
+                     signal: controller.signal,
                      headers: {
                          'X-Mading-Partial': '1',
                          'X-Requested-With': 'XMLHttpRequest'
                      }
                  });
-                 if (res.ok) {
-                     const html = await res.text();
-                     this.$refs.feedContainer.innerHTML = html;
+                 if (id !== this.requestId) return;
+                 if (res.redirected || res.status === 401) {
+                     window.location.reload();
+                     return;
                  }
+                 if (!res.ok) throw new Error();
+                 const html = await res.text();
+                 if (id === this.requestId) this.$refs.feedContainer.innerHTML = html;
+             } catch (error) {
+                 if (id === this.requestId && !controller.signal.aborted) this.feedError = true;
              } finally {
-                 this.loading = false;
+                 if (id === this.requestId) this.loading = false;
              }
          }
      }">
@@ -102,7 +117,7 @@
     <aside class="lg:col-span-3 hidden lg:block">
         <div class="sticky top-22 space-y-6">
             <div>
-                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-3 mb-2">Kategori</div>
+                <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 px-3 mb-2">Kategori</div>
                 <nav x-ref="catNav" class="relative space-y-0.5">
                     <!-- Sliding Active Pill -->
                     <div aria-hidden="true"
@@ -128,7 +143,7 @@
                                 <span class="w-2 h-2 rounded-full shrink-0" style="background-color: {{ $cat->color }}"></span>
                                 <span class="truncate">{{ $cat->name }}</span>
                             </span>
-                            <span :class="activeCategory === '{{ $cat->slug }}' ? 'text-slate-300' : 'text-slate-400'"
+                            <span :class="activeCategory === '{{ $cat->slug }}' ? 'text-slate-300' : 'text-slate-600'"
                                   class="text-[11px] font-semibold tabular-nums transition-colors duration-200">
                                 {{ $cat->posts_count }}
                             </span>
@@ -139,7 +154,7 @@
 
             <!-- Topik Populer digabung di bawah Kategori -->
             <div class="pt-5 border-t border-slate-200/70 px-1">
-                <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 px-2 mb-3">Topik Populer</h2>
+                <h2 class="text-[11px] font-semibold uppercase tracking-wider text-slate-600 px-2 mb-3">Topik Populer</h2>
                 <div class="flex flex-wrap gap-1.5 px-1">
                     @foreach($popularTags as $tag)
                         <a href="{{ route('search.index', ['q' => $tag->name]) }}"
@@ -181,21 +196,21 @@
                      class="pointer-events-none absolute top-1 bottom-1 left-0 rounded-lg bg-white shadow-xs z-0"></div>
 
                 <a href="{{ route('home', ['tab' => 'terbaru']) }}"
-                   data-tab="terbaru"
+                   data-tab="terbaru" :aria-current="activeTab === 'terbaru' ? 'page' : null"
                    @click.prevent="selectTab('terbaru')"
                    :class="activeTab === 'terbaru' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'"
                    class="relative z-10 rounded-lg px-4 py-1.5 transition-colors duration-200 select-none">
                     Terbaru
                 </a>
                 <a href="{{ route('home', ['tab' => 'terpopuler']) }}"
-                   data-tab="terpopuler"
+                   data-tab="terpopuler" :aria-current="activeTab === 'terpopuler' ? 'page' : null"
                    @click.prevent="selectTab('terpopuler')"
                    :class="activeTab === 'terpopuler' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'"
                    class="relative z-10 rounded-lg px-4 py-1.5 transition-colors duration-200 select-none">
                     Populer
                 </a>
                 <a href="{{ route('home', ['tab' => 'belum-dibaca']) }}"
-                   data-tab="belum-dibaca"
+                   data-tab="belum-dibaca" :aria-current="activeTab === 'belum-dibaca' ? 'page' : null"
                    @click.prevent="selectTab('belum-dibaca')"
                    :class="activeTab === 'belum-dibaca' ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'"
                    class="relative z-10 rounded-lg px-4 py-1.5 transition-colors duration-200 select-none">
@@ -205,8 +220,12 @@
         </div>
 
         <!-- Only the Mading Feed Cards Animate & Update -->
-        <div x-ref="feedContainer"
-             :class="loading ? 'opacity-45 pointer-events-none' : 'opacity-100'"
+        <p x-show="loading" x-cloak role="status" class="py-3 text-sm text-slate-600">Memuat postingan…</p>
+        <div x-show="feedError" x-cloak role="alert" class="rounded-xl border border-slate-200 bg-white p-5 text-sm">
+            Postingan belum dapat dimuat.
+            <button type="button" @click="fetchFeed(false)" class="font-semibold text-blue-700 underline">Coba lagi</button>
+        </div>
+        <div x-ref="feedContainer" x-show="!feedError && !loading" :aria-busy="loading"
              class="transition-opacity duration-150">
             @include('partials.feed-list', [
                 'pinnedPosts' => $pinnedPosts,
