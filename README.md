@@ -46,13 +46,13 @@ Buka [127.0.0.1:8000](http://127.0.0.1:8000). Jika demo sudah terpasang dan data
 
 ## Akun demo
 
-Tombol peran di halaman masuk hanya mengisi email. Gunakan sandi demo yang ditetapkan oleh [seeder](database/seeders/DatabaseSeeder.php).
+Masuk secara manual menggunakan email kampus dan kata sandi yang ditetapkan oleh [seeder](database/seeders/DatabaseSeeder.php) *(tombol isi cepat peran pada halaman masuk telah dihapus sesuai arahan dosen untuk kebutuhan pengujian realistis)*.
 
 | Peran | Email demo | Coba setelah masuk |
 | --- | --- | --- |
-| Mahasiswa | `mhs01@mhs.ulm.ac.id` | Cari `magang` atau buka arsip **Genap 2025/2026**. |
-| Dosen | `dosen1@ulm.ac.id` | Tinjau karya di menu **Moderasi**. |
-| Admin prodi | `admin.prodi@ulm.ac.id` | Buka **Dashboard** dan ekspor publikasi ke CSV. |
+| Mahasiswa (10 akun) | `mhs01@mhs.ulm.ac.id` s.d. `mhs10@mhs.ulm.ac.id` | Cari `magang`, uji notifikasi per pengguna vs broadcast, atau buka arsip **Genap 2025/2026**. |
+| Dosen (3 akun) | `dosen1@ulm.ac.id`, `dosen2@ulm.ac.id`, `dosen3@ulm.ac.id` | Tinjau karya di menu **Moderasi** dan uji notifikasi hasil moderasi. |
+| Admin prodi (2 akun) | `admin.prodi@ulm.ac.id`, `admin2@ulm.ac.id` | Terbitkan pengumuman broadcast, buka **Dashboard**, dan ekspor publikasi ke CSV. |
 
 <details>
 <summary>Sandi demo lokal dan akun nonaktif</summary>
@@ -100,6 +100,7 @@ Setelah selesai, hentikan server Vite dan jalankan `npm run build`. Pastikan `pu
 
 ## Dokumentasi
 
+- [Panduan akun uji & target notifikasi](docs/AKUN_UJI_DAN_NOTIFIKASI.md) — daftar 16 akun multi-peran, aturan broadcast vs pengguna tertentu, dan skenario demo 2 browser.
 - [Panduan pengguna](docs/PANDUAN_PENGGUNA.md) — pencarian, lampiran, moderasi, dan ekspor CSV.
 - [Dokumentasi teknis](docs/DOKUMENTASI_TEKNIS.md) — arsitektur, konfigurasi, pencadangan, dan pemulihan.
 - [Catatan revisi](docs/CATATAN_REVISI.md) — perubahan, cakupan pengujian, dan langkah uji ulang.

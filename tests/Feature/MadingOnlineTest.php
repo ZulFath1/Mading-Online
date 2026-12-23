@@ -613,4 +613,57 @@ class MadingOnlineTest extends TestCase
         $this->assertSame('Draf awal', $post->fresh()->title);
         $this->assertSame(4, $post->attachments()->count());
     }
+
+    public function test_tc17_verifikasi_target_notifikasi_broadcast_vs_pengguna_tertentu(): void
+    {
+        $mhs2 = User::factory()->create(['email' => 'mhs2.notif@mhs.ulm.ac.id']);
+        $dosen2 = User::factory()->dosen()->create(['email' => 'dosen2.notif@ulm.ac.id']);
+
+        // 1. Pengumuman resmi oleh Admin -> broadcast ke SEMUA akun aktif lain (mhs1, mhs2, dosen1, dosen2)
+        $this->actingAs($this->admin)->post('/posts', [
+            'title' => 'Pengumuman Broadcast Semua Sivitas',
+            'body' => 'Informasi resmi untuk seluruh mahasiswa dan dosen.',
+            'category_id' => $this->category->id,
+            'type' => PostType::Pengumuman->value,
+            'submit_action' => 'publish',
+        ]);
+
+        $this->assertTrue(AppNotification::where('user_id', $this->mahasiswa->id)->where('type', 'new_post')->exists());
+        $this->assertTrue(AppNotification::where('user_id', $mhs2->id)->where('type', 'new_post')->exists());
+        $this->assertTrue(AppNotification::where('user_id', $this->dosen->id)->where('type', 'new_post')->exists());
+        $this->assertFalse(AppNotification::where('user_id', $this->admin->id)->where('type', 'new_post')->exists());
+
+        // 2. Pengajuan karya oleh Mahasiswa 1 -> HANYA ke semua Moderator (Dosen & Admin), TIDAK ke Mahasiswa 2
+        $this->actingAs($this->mahasiswa)->post('/posts', [
+            'title' => 'Pengajuan Karya Khusus Moderasi',
+            'body' => 'Karya ini menunggu verifikasi dosen atau admin.',
+            'category_id' => $this->category->id,
+            'type' => PostType::Karya->value,
+            'submit_action' => 'submit',
+        ]);
+
+        $pendingPost = Post::where('title', 'Pengajuan Karya Khusus Moderasi')->firstOrFail();
+        $this->assertTrue(AppNotification::where('user_id', $this->dosen->id)->where('type', 'moderation_pending')->exists());
+        $this->assertTrue(AppNotification::where('user_id', $dosen2->id)->where('type', 'moderation_pending')->exists());
+        $this->assertTrue(AppNotification::where('user_id', $this->admin->id)->where('type', 'moderation_pending')->exists());
+        $this->assertFalse(AppNotification::where('user_id', $mhs2->id)->where('type', 'moderation_pending')->exists());
+
+        // 3. Penolakan karya oleh Dosen 1 -> HANYA ke Mahasiswa 1 (pengaju), TIDAK ke Mahasiswa 2
+        $this->actingAs($this->dosen)->post(route('moderation.decide', $pendingPost), [
+            'action' => ModerationAction::Reject->value,
+            'note' => 'Mohon lengkapi deskripsi proyek dan lampiran dokumentasi.',
+        ]);
+
+        $this->assertTrue(AppNotification::where('user_id', $this->mahasiswa->id)->where('type', 'moderation_result')->exists());
+        $this->assertFalse(AppNotification::where('user_id', $mhs2->id)->where('type', 'moderation_result')->exists());
+
+        // 4. Komentar oleh Mahasiswa 2 pada pengumuman Admin -> HANYA ke penulis (Admin), TIDAK ke Mahasiswa 1
+        $announcement = Post::where('title', 'Pengumuman Broadcast Semua Sivitas')->firstOrFail();
+        $this->actingAs($mhs2)->post(route('posts.comments.store', $announcement), [
+            'body' => 'Izin bertanya terkait jadwal kegiatan tersebut.',
+        ]);
+
+        $this->assertTrue(AppNotification::where('user_id', $this->admin->id)->where('type', 'new_comment')->exists());
+        $this->assertFalse(AppNotification::where('user_id', $this->mahasiswa->id)->where('type', 'new_comment')->exists());
+    }
 }

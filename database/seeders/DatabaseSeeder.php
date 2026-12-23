@@ -95,6 +95,19 @@ class DatabaseSeeder extends Seeder
             ]
         );
 
+        User::updateOrCreate(
+            ['email' => 'admin2@ulm.ac.id'],
+            [
+                'role_id' => RoleEnum::Admin->value,
+                'nim_nip' => '198706152012121002',
+                'name' => 'Pak Hendra (Admin Prodi TI)',
+                'password' => $password,
+                'is_active' => true,
+                'email_digest' => true,
+                'last_login_at' => now()->subHours(6),
+            ]
+        );
+
         $dosen1 = User::updateOrCreate(
             ['email' => 'dosen1@ulm.ac.id'],
             [
@@ -118,6 +131,19 @@ class DatabaseSeeder extends Seeder
                 'is_active' => true,
                 'email_digest' => true,
                 'last_login_at' => now()->subDay(),
+            ]
+        );
+
+        User::updateOrCreate(
+            ['email' => 'dosen3@ulm.ac.id'],
+            [
+                'role_id' => RoleEnum::Dosen->value,
+                'nim_nip' => '198911032019031004',
+                'name' => 'Ir. Rahmat Hidayat, M.Kom.',
+                'password' => $password,
+                'is_active' => true,
+                'email_digest' => true,
+                'last_login_at' => now()->subDays(2),
             ]
         );
 
